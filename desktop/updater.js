@@ -81,7 +81,13 @@ function fetchBuffer(url, redirects) {
     try { parsed = new URL(url); }
     catch (e) { return reject(new Error("URL inválida")); }
     const mod = parsed.protocol === "https:" ? https : http;
-    const req = mod.get(parsed.href, { timeout: 20000 }, (res) => {
+    // api.github.com exige User-Agent; Accept raw devolve o conteúdo do arquivo,
+    // não o JSON base64 do endpoint de Contents. raw.githubusercontent fica em CDN.
+    const isApi = parsed.hostname === "api.github.com";
+    const headers = isApi
+      ? { "user-agent": "sonora-updater", accept: "application/vnd.github.raw+json" }
+      : { "user-agent": "sonora-updater" };
+    const req = mod.get(parsed.href, { timeout: 20000, headers }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         if (redirects <= 0) return reject(new Error("many redirects"));
