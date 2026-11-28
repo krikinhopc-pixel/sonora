@@ -26,7 +26,11 @@ const OWNER = "krikinhopc-pixel";
 const REPO = "sonora";
 const BRANCH = "main";
 const API = "api.github.com";
-const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/`;
+// API de Contents em vez de raw.githubusercontent: o raw fica preso no CDN do GitHub
+// por minutos depois de cada push; a API devolve o arquivo atual na hora.
+const RAW = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+const contentUrl = (rel) =>
+  RAW + rel.split("/").map(encodeURIComponent).join("/") + `?ref=${BRANCH}`;
 
 /* arquivos que o updater baixa (os mesmos do make_update_manifest.py) */
 const FILES = [
@@ -107,7 +111,10 @@ function req(method, urlPath, body, token) {
 function getRaw(urlPath) {
   return new Promise((resolve, reject) => {
     const u = new URL(urlPath);
-    https.get(u, { timeout: 20000 }, (res) => {
+    https.get(u, {
+      timeout: 20000,
+      headers: { "user-agent": "sonora-publisher", accept: "application/vnd.github.raw+json" },
+    }, (res) => {
       const chunks = [];
       res.on("data", (c) => chunks.push(c));
       res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString("utf8") }));
@@ -132,7 +139,7 @@ function buildManifest() {
     const abs = path.join(ROOT, rel.split("/").join(path.sep));
     if (!fs.existsSync(abs)) continue;
     const raw = fs.readFileSync(abs);
-    files.push({ path: rel, url: RAW + rel, sha256: sha256(raw) });
+    files.push({ path: rel, url: contentUrl(rel), sha256: sha256(raw) });
   }
   const manifest = {
     version: ver,
@@ -225,22 +232,25 @@ async function putFile(token, rel, raw, message) {
   }
 
   console.log("\nverificando o raw…");
-  for (let i = 0; i < 12; i++) {
-    const probe = await getRaw(RAW + "update.json");
+  for (let i = 0; i < 24; i++) {
+    const probe = await getRaw(contentUrl("update.json") + "&nocache=" + Date.now());
     if (probe.status === 200) {
       try {
         const m = JSON.parse(probe.body);
-        console.log("OK — manifesto publicado:", RAW + "update.json");
-        console.log("versao remota           :", m.version);
-        console.log("arquivos no manifesto   :", m.files.length);
-        return;
+        if (String(m.version) === String(manifest.version)) {
+          console.log("OK - manifesto publicado:", contentUrl("update.json"));
+          console.log("versao remota           :", m.version);
+          console.log("arquivos no manifesto   :", m.files.length);
+          return;
+        }
+        console.log(`raw ainda em ${m.version}, esperando ${manifest.version}…`);
       } catch (e) {
         console.log("raw respondeu, mas ainda não é o JSON novo; aguardando cache…");
       }
     }
     await new Promise((r) => setTimeout(r, 5000));
   }
-  console.log("Publicado. O raw pode levar até ~1 min para propagar:", RAW + "update.json");
+  console.log("Publicado. Confira:", contentUrl("update.json"));
 })().catch((e) => {
   console.error("\nfalhou:", e.message);
   process.exit(1);
