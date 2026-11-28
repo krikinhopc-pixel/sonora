@@ -19,6 +19,16 @@
     shuffle: false,
     theme: "dark",
 
+    // interface (QOL)
+    density: "normal",
+    accent: "neutral",
+    startFocus: false,
+    playnext: false,
+    resume: false,
+    positions: {},
+    playLog: [],
+    sleepMinutes: 0,
+
     // reprodução
     autoplaySelect: true,
     autoNext: true,
