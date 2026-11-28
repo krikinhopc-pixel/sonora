@@ -4,7 +4,7 @@
 Uso:
   python make_update_manifest.py <BASE_URL> [VERSAO]
 
-BASE_URL exemplo: https://raw.githubusercontent.com/krikinhopc-pixel/sonora/main/
+BASE_URL exemplo: https://api.github.com/repos/krikinhopc-pixel/sonora/contents/
 VERSAO: lida de desktop/version.json se omitida.
 
 Gera update.json na raiz com a lista de arquivos atualizaveis + SHA-256.
@@ -31,6 +31,7 @@ FILES = [
     "start-desktop.bat",
     "README.md",
     "PARA_AMIGOS.txt",
+    "COMO_ATUALIZAR.md",
     "desktop/main.js",
     "desktop/preload.js",
     "desktop/updater.js",
@@ -72,9 +73,12 @@ def main():
             continue
         with open(p, "rb") as fh:
             raw = fh.read()
+        url = base + "/".join(part.replace(" ", "%20") for part in rel.split("/"))
+        if "api.github.com" in base:
+            url += "?ref=main"
         files.append({
             "path": rel,
-            "url": base + rel,
+            "url": url,
             "sha256": hashlib.sha256(raw).hexdigest(),
         })
 
