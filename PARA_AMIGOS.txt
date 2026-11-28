@@ -1,0 +1,24 @@
+SONORA — como usar (versão para amigos)
+
+1. Extraia esta pasta em qualquer lugar (ex.: Área de Trabalho).
+2. Dê duplo clique em SONORA.lnk (ou start-desktop.bat).
+   - Na primeira vez ele instala yt-dlp, ytmusicapi e/ou Electron se faltarem.
+   - Precisa de Python 3 e internet.
+   - Nao abre janela de comando: instalacoes e backends ficam ocultos.
+3. Para aparecer no Discord:
+   - Abra discord.com/developers/applications → New Application → nome SONORA.
+   - Copie o Application ID.
+   - No SONORA, clique em Discord no rodapé da barra lateral, cole o ID, Conectar.
+   - Cada pessoa precisa criar o PRÓPRIO Application ID. O config.json deste
+     pacote está vazio de propósito.
+   - O Discord desktop precisa estar aberto.
+4. Para receber atualizacoes automaticas:
+    - Em Config → Atualizações, cole a URL publica do update.json que eu enviar.
+    - O app verifica ao abrir, baixa o que mudou e reinicia sozinho.
+    - Seus dados, playlists e Application ID nunca sao sobrescritos.
+    - Guia completo em COMO_ATUALIZAR.md.
+5. Busque musicas na barra de busca ou na aba YouTube Music. A duração é real.
+
+NãoEnvie sua conta: este pacote não contém browser.json nem credenciais.
+Se alguém quiser entrar com a conta própria, usa o botao "Entrar na conta"
+dentro da aba YouTube Music e cola os headers do proprio navegador.
