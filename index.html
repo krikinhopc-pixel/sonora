@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SONORA — Player</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ===== SIDEBAR ===== -->
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="brand-text">SONORA<small>player</small></div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="home">
+          <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H14v-6h-4v6H3z"/></svg>
+          Início
+        </button>
+        <button class="nav-item" data-view="ytmusic">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M21 12h-6"/></svg>
+          YouTube Music
+        </button>
+        <button class="nav-item" data-view="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          Buscar
+        </button>
+        <button class="nav-item" data-view="library">
+          <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 4v16M16 4v16"/></svg>
+          Biblioteca
+        </button>
+        <button class="nav-item" data-view="local">
+          <svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><path d="M3 7V5h6l2 2"/></svg>
+          Arquivos locais
+        </button>
+      </nav>
+
+      <div class="side-section">
+        <div class="side-section-head">
+          <span>Playlists</span>
+          <button id="btn-new-playlist" class="mini-btn" title="Nova playlist">+</button>
+        </div>
+        <ul id="playlist-list" class="playlist-list"></ul>
+      </div>
+
+      <div class="side-section grow">
+        <div class="side-section-head"><span>Fila</span><button id="btn-clear-queue" class="mini-btn" title="Limpar fila">×</button></div>
+        <ul id="queue-list" class="queue-list"></ul>
+      </div>
+
+      <div class="side-footer">
+        <button id="btn-eq" class="chip">EQ</button>
+        <button id="btn-visual" class="chip">Visual</button>
+        <button id="btn-discord" class="chip hidden" title="Discord Rich Presence">Discord</button>
+        <button id="btn-settings" class="chip" title="Configurações">Config</button>
+        <span id="status-pill" class="status-pill">pronto</span>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN ===== -->
+    <main id="main">
+      <div id="topbar">
+        <button id="nav-back" class="icon-btn" title="Voltar">
+          <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <button id="nav-fwd" class="icon-btn" title="Avançar">
+          <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <div class="searchbox">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search-input" type="text" placeholder="Artista, música, álbum…" autocomplete="off" />
+          <kbd>/</kbd>
+        </div>
+        <div class="top-actions">
+          <button id="btn-shuffle" class="chip toggle" title="Aleatório">Aleatório</button>
+          <button id="btn-theme" class="icon-btn" title="Tema">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="views">
+        <!-- HOME -->
+        <section class="view" id="view-home">
+          <h1 class="view-title">Boa sessão<small id="greeting-time"></small></h1>
+          <p class="view-sub">Toque o que quiser. O catálogo é enorme — do pop ao doom metal.</p>
+          <h2 class="section-title">Explorar por gênero</h2>
+          <div id="genre-grid" class="genre-grid"></div>
+          <h2 class="section-title">Tocadas recentemente</h2>
+          <div id="recent-grid" class="card-grid empty-hint">Nada ainda. Busque algo e dê play.</div>
+          <h2 class="section-title">Destaques</h2>
+          <div id="featured-grid" class="card-grid"></div>
+        </section>
+
+        <!-- YOUTUBE MUSIC -->
+        <section class="view hidden" id="view-ytmusic">
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+            <h1 class="view-title" style="margin-bottom:0">YouTube Music</h1>
+            <span id="ytm-account-pill" class="status-pill">—</span>
+            <button id="btn-ytm-login" class="chip">Entrar na conta</button>
+            <button id="btn-ytm-logout" class="chip hidden">Sair</button>
+          </div>
+          <p class="view-sub" id="ytm-sub">Busca global: qualquer faixa pública, completa, sem login. Entre com sua conta para ver biblioteca, curtidas, histórico e playlists.</p>
+          <div class="tabs" id="ytm-tabs">
+            <button class="tab active" data-ytm="explore">Explorar</button>
+            <button class="tab" data-ytm="charts">Paradas</button>
+            <button class="tab" data-ytm="songs">Biblioteca</button>
+            <button class="tab" data-ytm="liked">Curtidas</button>
+            <button class="tab" data-ytm="history">Histórico</button>
+            <button class="tab" data-ytm="playlists">Playlists</button>
+          </div>
+          <div id="ytm-body" class="track-table-wrap"></div>
+        </section>
+
+        <!-- SEARCH -->
+        <section class="view hidden" id="view-search">
+          <h1 class="view-title">Buscar</h1>
+          <div id="search-tabs" class="tabs">
+            <button class="tab active" data-kind="song">Músicas</button>
+            <button class="tab" data-kind="artist">Artistas</button>
+            <button class="tab" data-kind="album">Álbuns</button>
+          </div>
+          <div id="search-results" class="track-table-wrap">
+            <div class="empty-hint">Digite na barra acima e aperte Enter.</div>
+          </div>
+        </section>
+
+        <!-- LIBRARY -->
+        <section class="view hidden" id="view-library">
+          <h1 class="view-title">Biblioteca</h1>
+          <div class="tabs">
+            <button class="tab active" data-lib="liked">Curtidas</button>
+            <button class="tab" data-lib="recent">Recentes</button>
+            <button class="tab" data-lib="local">Locais</button>
+          </div>
+          <div id="library-body" class="track-table-wrap"></div>
+        </section>
+
+        <!-- LOCAL -->
+        <section class="view hidden" id="view-local">
+          <h1 class="view-title">Arquivos locais</h1>
+          <p class="view-sub">Arraste arquivos de áudio aqui ou escolha no disco. Tocam completos, com EQ e visualizador.</p>
+          <div id="dropzone" class="dropzone">
+            <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <strong>Solte os arquivos</strong>
+            <span>MP3, FLAC, WAV, M4A, OGG…</span>
+            <label class="btn-primary">Escolher arquivos<input id="file-input" type="file" accept="audio/*" multiple hidden /></label>
+          </div>
+          <div id="local-body" class="track-table-wrap"></div>
+        </section>
+
+        <!-- PLAYLIST / ALBUM DETAIL -->
+        <section class="view hidden" id="view-detail">
+          <div id="detail-body"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ===== NOW PLAYING BAR ===== -->
+    <footer id="player">
+      <div class="now">
+        <div class="now-art" id="now-art"><span>♪</span></div>
+        <div class="now-meta">
+          <div class="now-title" id="now-title">Nada tocando</div>
+          <div class="now-artist" id="now-artist">—</div>
+        </div>
+        <button id="btn-like" class="icon-btn like" title="Curtir">
+          <svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9C1 8.5 2.5 5 6 5c2 0 3 1 6 4 3-3 4-4 6-4 3.5 0 5 3.5 3.5 7-2.5 4.5-9.5 9-9.5 9z"/></svg>
+        </button>
+      </div>
+
+      <div class="center">
+        <div class="controls">
+          <button id="btn-prev" class="icon-btn" title="Anterior">
+            <svg viewBox="0 0 24 24"><path d="M19 5v14L8 12z"/><path d="M5 5v14"/></svg>
+          </button>
+          <button id="btn-play" class="play-btn" title="Play/Pause">
+            <svg id="icon-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>
+            <svg id="icon-pause" class="hidden" viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>
+          </button>
+          <button id="btn-next" class="icon-btn" title="Próxima">
+            <svg viewBox="0 0 24 24"><path d="M5 5v14l11-7z"/><path d="M19 5v14"/></svg>
+          </button>
+        </div>
+        <div class="seek-row">
+          <span class="t" id="time-cur">0:00</span>
+          <div class="seek" id="seek">
+            <div class="seek-buffer" id="seek-buffer"></div>
+            <div class="seek-fill" id="seek-fill"></div>
+            <div class="seek-knob" id="seek-knob"></div>
+          </div>
+          <span class="t" id="time-dur">0:00</span>
+        </div>
+      </div>
+
+      <div class="rightctl">
+        <button id="btn-eq2" class="icon-btn" title="Equalizador">
+          <svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M14 12h6M4 18h12M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+        </button>
+        <div class="volume">
+          <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg>
+          <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" />
+        </div>
+        <button id="btn-visual2" class="icon-btn" title="Visualizador">
+          <svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 14 3-10 2 6 2-3h4"/></svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- ===== VISUALIZER OVERLAY ===== -->
+    <div id="visual-overlay" class="overlay hidden">
+      <canvas id="visual-canvas"></canvas>
+      <div class="visual-meta">
+        <div id="visual-title">—</div>
+        <div id="visual-artist" class="muted">—</div>
+      </div>
+      <button id="btn-visual-close" class="icon-btn overlay-close">×</button>
+    </div>
+
+    <!-- ===== EQ PANEL ===== -->
+    <div id="eq-panel" class="eq-panel hidden">
+      <div class="eq-head">
+        <span>Equalizador</span>
+        <div class="eq-presets">
+          <select id="eq-preset">
+            <option value="flat">Plano</option>
+            <option value="bass">Graves</option>
+            <option value="vocal">Vocal</option>
+            <option value="rock">Rock</option>
+            <option value="electronic">Eletrônico</option>
+            <option value="custom">Personalizado</option>
+          </select>
+          <button id="btn-eq-reset" class="mini-btn" title="Resetar">↺</button>
+        </div>
+        <button id="btn-eq-close" class="icon-btn">×</button>
+      </div>
+      <div id="eq-bands" class="eq-bands"></div>
+    </div>
+
+    <!-- ===== DISCORD SETTINGS ===== -->
+    <div id="discord-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <span>Discord · Rich Presence</span>
+          <button id="btn-discord-close" class="icon-btn">×</button>
+        </div>
+        <p class="modal-sub">Mostre no Discord que você está usando o SONORA, com a música e o minuto atual.</p>
+        <div class="modal-status" id="discord-status">—</div>
+        <label class="modal-label" for="discord-id">ID da aplicação no Discord</label>
+        <input id="discord-id" class="modal-input" type="text" placeholder="123456789012345678" autocomplete="off" />
+        <div class="modal-hint">
+          1. Abra <b>discord.com/developers/applications</b> → <b>New Application</b> (nome: SONORA).<br />
+          2. Copie o <b>Application ID</b> e cole acima.<br />
+          3. O Discord desktop precisa estar aberto.
+        </div>
+        <div class="modal-actions">
+          <button id="btn-discord-save" class="btn-primary">Conectar</button>
+          <button id="btn-discord-copy" class="chip">Copiar link do ícone</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PLAYLIST MODAL ===== -->
+    <div id="playlist-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <span id="pl-modal-title">Nova playlist</span>
+          <button id="btn-pl-close" class="icon-btn">×</button>
+        </div>
+        <p class="modal-sub">Crie, edite e organize suas coleções. Tudo fica salvo neste navegador.</p>
+        <label class="modal-label" for="pl-name">Nome</label>
+        <input id="pl-name" class="modal-input" type="text" placeholder="Minha playlist" autocomplete="off" />
+        <label class="modal-label" for="pl-desc" style="margin-top:14px">Descrição</label>
+        <textarea id="pl-desc" class="modal-input" rows="2" placeholder="Opcional"></textarea>
+        <div class="check-stack">
+          <label class="check-row"><input type="checkbox" id="pl-from-queue" /> Usar a fila atual como faixas iniciais</label>
+          <label class="check-row"><input type="checkbox" id="pl-from-search" /> Usar os resultados da busca atual</label>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-pl-save" class="btn-primary">Salvar</button>
+          <button id="btn-pl-cancel" class="chip">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ADD TO PLAYLIST ===== -->
+    <div id="addpl-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <span>Adicionar à playlist</span>
+          <button id="btn-addpl-close" class="icon-btn">×</button>
+        </div>
+        <p class="modal-sub" id="addpl-sub">Escolha uma ou mais playlists.</p>
+        <div id="addpl-list" class="pick-list"></div>
+        <label class="modal-label" for="addpl-new" style="margin-top:14px">Ou crie uma nova</label>
+        <div class="inline-form">
+          <input id="addpl-new" class="modal-input" type="text" placeholder="Nome da nova playlist" />
+          <button id="btn-addpl-create" class="chip">Criar e adicionar</button>
+        </div>
+        <div class="modal-actions" style="margin-top:18px">
+          <button id="btn-addpl-confirm" class="btn-primary">Adicionar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PLAYLIST CONTEXT MENU ===== -->
+    <div id="pl-menu" class="context-menu hidden">
+      <button data-plact="play">▶ Reproduzir</button>
+      <button data-plact="queue">⇢ Adicionar à fila</button>
+      <button data-plact="rename">✎ Renomear</button>
+      <button data-plact="duplicate">⧉ Duplicar</button>
+      <button data-plact="up">↑ Mover acima</button>
+      <button data-plact="down">↓ Mover abaixo</button>
+      <button data-plact="export">⇩ Exportar JSON</button>
+      <button data-plact="import">⇧ Importar faixas</button>
+      <button data-plact="delete" class="danger-item">🗑 Excluir</button>
+    </div>
+
+    <!-- ===== SETTINGS ===== -->
+    <div id="settings-modal" class="modal hidden">
+      <div class="modal-card settings-card">
+        <div class="modal-head">
+          <span>Configurações</span>
+          <button id="btn-settings-close" class="icon-btn">×</button>
+        </div>
+        <div class="settings-layout">
+          <nav class="settings-nav">
+            <button class="settings-tab active" data-set="geral">Geral</button>
+            <button class="settings-tab" data-set="audio">Áudio</button>
+            <button class="settings-tab" data-set="eq">Equalizador</button>
+            <button class="settings-tab" data-set="visual">Visualizador</button>
+            <button class="settings-tab" data-set="discord">Discord</button>
+            <button class="settings-tab" data-set="backends">Backends</button>
+            <button class="settings-tab" data-set="atualizacoes">Atualizações</button>
+            <button class="settings-tab" data-set="dados">Dados</button>
+          </nav>
+          <div class="settings-body">
+            <section class="settings-pane active" data-pane="geral">
+              <h3>Geral</h3>
+              <label class="set-field"><span>Tema</span>
+                <select id="set-theme">
+                  <option value="dark">Escuro</option><option value="light">Claro</option><option value="auto">Automático</option>
+                </select>
+              </label>
+              <label class="check-row"><input type="checkbox" id="set-keyboard" /> Atalhos de teclado</label>
+              <label class="check-row"><input type="checkbox" id="set-toasts" /> Avisos na tela</label>
+              <label class="check-row"><input type="checkbox" id="set-discord-btn" /> Mostrar botão Discord na barra lateral</label>
+              <div class="set-actions"><button id="set-reload" class="chip">Recarregar app</button></div>
+            </section>
+
+            <section class="settings-pane" data-pane="audio">
+              <h3>Áudio</h3>
+              <label class="set-field"><span>Volume <b id="set-volume-val">80%</b></span>
+                <input id="set-volume" type="range" min="0" max="1" step="0.01" value="0.8" />
+              </label>
+              <label class="set-field"><span>Reforço de volume <b id="set-boost-val">1.00×</b></span>
+                <input id="set-boost" type="range" min="0.8" max="2" step="0.05" value="1" />
+              </label>
+              <label class="check-row"><input type="checkbox" id="set-autoplay" /> Tocar ao clicar numa faixa</label>
+              <label class="check-row"><input type="checkbox" id="set-autonext" /> Avançar automaticamente ao terminar</label>
+            </section>
+
+            <section class="settings-pane" data-pane="eq">
+              <h3>Equalizador</h3>
+              <label class="check-row"><input type="checkbox" id="set-eq-enabled" /> Equalizador ativo</label>
+              <label class="set-field"><span>Preset</span>
+                <select id="set-eq-preset">
+                  <option value="flat">Plano</option><option value="bass">Graves</option>
+                  <option value="vocal">Vocal</option><option value="rock">Rock</option>
+                  <option value="electronic">Eletrônico</option><option value="custom">Personalizado</option>
+                </select>
+              </label>
+              <div id="set-eq-bands" class="mini-eq"></div>
+              <div class="set-actions"><button id="set-eq-open" class="chip">Abrir painel completo</button></div>
+            </section>
+
+            <section class="settings-pane" data-pane="visual">
+              <h3>Visualizador</h3>
+              <label class="set-field"><span>Estilo</span>
+                <select id="set-visual-style">
+                  <option value="bars">Barras</option><option value="wave">Onda</option><option value="rings">Anéis</option>
+                </select>
+              </label>
+              <label class="set-field"><span>Intensidade <b id="set-visual-val">100%</b></span>
+                <input id="set-visual-intensity" type="range" min="0.4" max="2" step="0.05" value="1" />
+              </label>
+              <label class="set-field"><span>Cores</span>
+                <select id="set-visual-palette">
+                  <option value="auto">Automático</option><option value="purple">Roxo</option>
+                  <option value="green">Verde</option><option value="pink">Rosa</option>
+                </select>
+              </label>
+              <label class="check-row"><input type="checkbox" id="set-auto-visual" /> Abrir visualizador ao tocar</label>
+              <div class="set-actions"><button id="set-visual-open" class="chip">Abrir visualizador</button></div>
+            </section>
+
+            <section class="settings-pane" data-pane="discord">
+              <h3>Discord</h3>
+              <div id="set-discord-status" class="modal-status">—</div>
+              <label class="modal-label" for="set-discord-id">Application ID</label>
+              <input id="set-discord-id" class="modal-input" type="text" placeholder="123456789012345678" autocomplete="off" />
+              <div class="set-actions"><button id="set-discord-save" class="btn-primary">Conectar</button><button id="set-discord-open" class="chip">Abrir guia</button></div>
+              <label class="check-row"><input type="checkbox" id="set-discord-time" /> Mostrar minuto atual</label>
+              <label class="check-row"><input type="checkbox" id="set-discord-art" /> Mostrar capa do álbum</label>
+              <label class="check-row"><input type="checkbox" id="set-discord-only" /> Mostrar só enquanto estiver tocando</label>
+            </section>
+
+            <section class="settings-pane" data-pane="backends">
+              <h3>Backends</h3>
+              <pre id="set-backend-status" class="set-status">verificando…</pre>
+              <div class="set-actions"><button id="set-check-backends" class="chip">Verificar novamente</button></div>
+              <label class="check-row"><input type="checkbox" id="set-enable-ytm" /> Usar YouTube Music (8788)</label>
+              <label class="check-row"><input type="checkbox" id="set-enable-yt" /> Usar busca genérica (8787)</label>
+              <label class="set-field"><span>País das paradas</span>
+                <select id="set-country">
+                  <option value="BR">Brasil</option><option value="US">Estados Unidos</option>
+                  <option value="PT">Portugal</option><option value="MX">México</option><option value="AR">Argentina</option>
+                </select>
+              </label>
+              <label class="set-field"><span>Resultados por busca</span>
+                <select id="set-limit"><option>10</option><option>20</option><option>30</option><option>50</option></select>
+              </label>
+            </section>
+
+            <section class="settings-pane" data-pane="atualizacoes">
+              <h3>Atualizações</h3>
+              <div id="upd-status" class="modal-status">—</div>
+              <label class="modal-label" for="upd-url" style="margin-top:14px">URL do manifesto (update.json)</label>
+              <input id="upd-url" class="modal-input" type="text" placeholder="https://raw.githubusercontent.com/krikinhopc-pixel/sonora/main/update.json" autocomplete="off" />
+              <p class="modal-hint">Cole a URL pública do <b>update.json</b> uma vez. O app verifica ao abrir e avisa quando houver versão nova. Seus dados e seu Application ID nunca são sobrescritos.</p>
+              <div class="set-actions wrap">
+                <button id="upd-save" class="chip">Salvar URL</button>
+                <button id="upd-check" class="chip">Verificar agora</button>
+                <button id="upd-install" class="btn-primary hidden">Instalar agora</button>
+              </div>
+              <pre id="upd-detail" class="set-status" style="margin-top:16px">versão atual: —</pre>
+              <p class="modal-sub" style="margin-top:12px">Guia completo em <b>COMO_ATUALIZAR.md</b> dentro da pasta do app.</p>
+            </section>
+
+            <section class="settings-pane" data-pane="dados">
+              <h3>Dados</h3>
+              <pre id="set-stats" class="set-status">—</pre>
+              <div class="set-actions wrap">
+                <button id="set-export" class="chip">Exportar tudo</button>
+                <button id="set-import" class="chip">Importar tudo</button>
+                <button id="set-clear-recent" class="chip">Limpar recentes</button>
+                <button id="set-clear-liked" class="chip">Limpar curtidas</button>
+                <button id="set-clear-playlists" class="chip danger-item">Excluir playlists</button>
+                <button id="set-reset" class="chip danger-item">Restaurar padrão</button>
+              </div>
+              <p class="modal-sub" style="margin-top:14px">Exportar gera um arquivo JSON com playlists, curtidas, fila e preferências.</p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <input id="import-file" type="file" accept=".json,application/json" hidden />
+    <input id="import-playlist-file" type="file" accept=".json,application/json" hidden />
+
+    <div id="toast" class="toast"></div>
+    <audio id="audio" crossorigin="anonymous" preload="metadata"></audio>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
