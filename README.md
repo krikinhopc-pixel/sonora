@@ -22,10 +22,21 @@ Dê duplo clique em **`SONORA.lnk`** (ou `start-desktop.bat`).
 - Equalizador de 10 bandas + presets, visualizador em barras / onda / anéis.
 - Playlists locais: criar, editar, duplicar, reordenar, excluir, importar e
   exportar JSON, adicionar da busca/fila, mover faixas, tocar tudo, embaralhar.
-- Configurações em abas: Geral, Áudio, Equalizador, Visualizador, Discord,
-  Backends, Atualizações, Dados.
+- Configurações em abas: Geral, Interface, Áudio, Equalizador, Visualizador,
+  Discord, Backends, Atualizações, Dados.
 - Discord Rich Presence com capa, título, artista e tempo decorrido/total.
 - Atualização automática por manifesto remoto (veja abaixo).
+
+## Interface 1.2 — minimalista + QOL
+
+- Paleta de comandos (`Ctrl+K` / `⌘K`): navegar, tocar, curtir, abrir playlists,
+  trocar tema, armar o sono e buscar no catálogo sem sair do teclado.
+- Atalhos: `Espaço` play/pausa, `Shift+←/→` faixa, `←/→` 5 s, `↑/↓` volume,
+  `/` busca, `F` foco, `L` curtir, `M` mudo, `V` visualizador, `?` ajuda, `Esc` sai.
+- Temporizador de sono no player (15 / 30 / 45 / 60 min) com contagem regressiva.
+- Modo foco e mini player; retomada da posição por faixa e marcador “a seguir”.
+- Tema, densidade e acento configuráveis; arrastar áudio para qualquer ponto da janela.
+- Contador de faixas tocadas hoje na página Início.
 
 ## Discord
 
