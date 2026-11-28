@@ -1,0 +1,20 @@
+{
+  "name": "sonora",
+  "version": "1.0.0",
+  "description": "SONORA — player de música com Discord Rich Presence",
+  "main": "main.js",
+  "productName": "SONORA",
+  "author": "Operador",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "discord-rpc": "^4.0.1",
+    "electron": "^37.0.0"
+  },
+  "allowScripts": {
+    "electron@37.10.3": true
+  }
+}
