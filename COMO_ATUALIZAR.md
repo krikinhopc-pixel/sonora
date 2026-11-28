@@ -47,8 +47,12 @@ com commit e push.
 O ZIP já vai com `desktop/update-default.json` apontando para:
 
 ```
-https://raw.githubusercontent.com/krikinhopc-pixel/sonora/main/update.json
+https://api.github.com/repos/krikinhopc-pixel/sonora/contents/update.json?ref=main
 ```
+
+A URL usa a API de Contents, não `raw.githubusercontent.com`: o raw fica preso no
+CDN do GitHub por vários minutos após cada publicação e deixaria os amigos na
+versão antiga. A API devolve o arquivo atual na hora.
 
 Então o app nasce sabendo onde procurar — ninguém cola nada. Se quiser trocar
 manualmente: **Config → Atualizações** → cole a URL → **Salvar** →
@@ -99,7 +103,10 @@ atualizar.
 - **401 na publicação:** token inválido ou sem escopo `repo`. Gere outro.
 - **403 ao criar repositório:** o token não pertence a `krikinhopc-pixel`.
   Use um token dessa conta.
-- **raw ainda na versão antiga:** o GitHub cacheia por até ~1 min; o
-  `publicar.js` já espera e confere sozinho.
+- **"HTTP 403" ao verificar:** a URL precisa ser a da API de Contents, com
+  `?ref=main`. O updater já envia `User-Agent` e `Accept: raw`.
 - **"hash divergente":** algum arquivo mudou no meio do envio. Rode
   `node publicar.js` de novo.
+- **rate limit da API:** sem token são 60 requisições/hora por IP; uma
+  verificação gasta ~26. Se exceder, espere ou rode verificações com mais
+  intervalo.
