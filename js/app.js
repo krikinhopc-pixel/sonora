@@ -32,10 +32,19 @@
     editPlaylistId: null,
     addTracks: [],
     contextPlaylistId: null,
+    paletteIndex: 0,
+    paletteItems: [],
   };
 
   // faixas locais ficam só em memória (blob URLs morrem no reload)
   let localTracks = [];
+
+  // QOL — estado transitório (não persistido)
+  let sleepTimer = null;
+  let sleepEndsAt = 0;
+  let dragDepth = 0;
+  let lastPositionWrite = 0;
+  let resumeTarget = null;
 
   // Registry de faixas: o HTML não carrega JSON dentro de atributos.
   // Antes, um titulo com aspas (') quebrava data-track e o clique morria.
@@ -230,8 +239,10 @@
     opts = opts || {};
     if (!tracks.length) return `<div class="empty-hint">${opts.empty || "Nada aqui."}</div>`;
     const cur = Store.currentTrack();
+    const upcoming = Store.state.queue[Store.state.queueIndex + 1];
     const rows = tracks.map((t, i) => {
       const playing = cur && cur.id === t.id;
+      const isNext = !!Store.state.playnext && !!upcoming && upcoming.id === t.id && !playing;
       const actions = opts.playlistId
         ? `<button class="tr-add" data-move="up" data-idx="${i}" title="Mover acima" ${i === 0 ? "disabled" : ""}>↑</button>
            <button class="tr-add" data-move="down" data-idx="${i}" title="Mover abaixo" ${i === tracks.length - 1 ? "disabled" : ""}>↓</button>
@@ -241,7 +252,7 @@
       <tr data-tid="${regTrack(t)}" data-idx="${i}" class="${playing ? "playing" : ""}">
         <td class="tr-idx">${playing ? "▶" : i + 1}</td>
         <td class="tr-cover">${t.art ? `<img src="${esc(t.art)}" loading="lazy" alt="">` : `<div class="tr-cover-ph">♪</div>`}</td>
-        <td><div class="tr-title">${esc(t.title)}</div><div class="tr-artist">${esc(t.artist)}</div></td>
+        <td><div class="tr-title">${esc(t.title)}${isNext ? `<span class="tr-next">a seguir</span>` : ""}</div><div class="tr-artist">${esc(t.artist)}</div></td>
         <td class="tr-dur">${t.dur ? fmtMs(t.dur) : (t.source === "local" ? "local" : "—")}</td>
         <td class="tr-act">${actions}</td>
       </tr>`;
@@ -285,6 +296,10 @@
     // hora
     const h = new Date().getHours();
     $("#greeting-time").textContent = h < 12 ? "· bom dia" : h < 18 ? "· boa tarde" : "· boa noite";
+
+    const today = new Date().toDateString();
+    const played = (Store.state.playLog || []).filter((ts) => new Date(ts).toDateString() === today).length;
+    $("#home-stat").textContent = played + (played === 1 ? " faixa hoje" : " faixas hoje");
 
     // destaques (uma busca leve)
     const fg = $("#featured-grid");
@@ -512,6 +527,8 @@
     const url = playUrl(track);
     if (!url) { toast("Faixa sem áudio disponível."); return; }
 
+    const savedPos = Store.state.resume ? (Store.state.positions || {})[track.id] : 0;
+    resumeTarget = savedPos > 1 ? savedPos : null;
     Engine.load(url);
     updateNowPlaying(track);
     Store.addRecent(track);
@@ -818,6 +835,15 @@
     document.body.classList.toggle("light", wantLight);
   }
 
+  function applyAppearance() {
+    applyTheme();
+    document.body.classList.toggle("density-compact", Store.state.density === "compact");
+    document.body.dataset.accent = Store.state.accent || "neutral";
+    document.body.classList.toggle("focus", !!Store.state.startFocus);
+    document.body.classList.toggle("show-playnext", !!Store.state.playnext);
+    $("#btn-mini").classList.remove("hidden");
+  }
+
   function applyEqEnabled() {
     const gains = Store.state.eqEnabled === false
       ? new Array(10).fill(0)
@@ -879,6 +905,11 @@
   function syncSettingsUI() {
     const st = Store.state;
     $("#set-theme").value = st.theme || "dark";
+    $("#set-density").value = st.density || "normal";
+    $("#set-accent").value = st.accent || "neutral";
+    $("#set-focus").checked = !!st.startFocus;
+    $("#set-resume").checked = !!st.resume;
+    $("#set-playnext").checked = !!st.playnext;
     $("#set-keyboard").checked = st.keyboard !== false;
     $("#set-toasts").checked = st.toasts !== false;
     $("#set-discord-btn").checked = st.showDiscordBtn !== false;
@@ -1379,11 +1410,39 @@
     seek.addEventListener("pointerup", (e) => { seeking = false; try { seek.releasePointerCapture(e.pointerId); } catch (err) {} });
 
     /* áudio -> UI */
-    audio.addEventListener("timeupdate", () => { paintSeek(); pushPresence(false); });
-    audio.addEventListener("loadedmetadata", () => { paintSeek(); pushPresence(false); });
+    audio.addEventListener("timeupdate", () => {
+      paintSeek();
+      pushPresence(false);
+      const now = Date.now();
+      if (sleepEndsAt && now >= sleepEndsAt) stopSleep(true);
+      if (Store.state.resume && now - lastPositionWrite > 3000) {
+        lastPositionWrite = now;
+        const cur = Store.currentTrack();
+        if (cur && Engine.currentTime > 1) {
+          Store.state.positions = Store.state.positions || {};
+          Store.state.positions[cur.id] = Engine.currentTime;
+          Store.save();
+        }
+      }
+    });
+    audio.addEventListener("loadedmetadata", () => {
+      if (resumeTarget && isFinite(Engine.duration) && resumeTarget < Engine.duration * 0.95) {
+        Engine.seek(resumeTarget);
+      }
+      resumeTarget = null;
+      paintSeek();
+      pushPresence(false);
+    });
     audio.addEventListener("progress", paintSeek);
     audio.addEventListener("play", () => {
       $("#icon-play").classList.add("hidden"); $("#icon-pause").classList.remove("hidden");
+      const cur = Store.currentTrack();
+      if (cur) {
+        Store.state.playLog = (Store.state.playLog || []).concat(Date.now()).slice(-500);
+        Store.save();
+        if (ui.view === "home") $("#home-stat").textContent =
+          (Store.state.playLog || []).filter((ts) => new Date(ts).toDateString() === new Date().toDateString()).length + " faixas hoje";
+      }
       pushPresence(true);
     });
     audio.addEventListener("pause", () => {
@@ -1435,8 +1494,15 @@
       if (Store.state.keyboard === false) return;
       const tag = (e.target.tagName || "").toLowerCase();
       const typing = tag === "input" || tag === "textarea" || e.target.isContentEditable;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
+      if (e.key === "Escape") {
+        if (!closeTopModal() && document.body.classList.contains("mini")) toggleMini(false);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "/" && !typing) { e.preventDefault(); $("#search-input").focus(); return; }
       if (typing) return;
+      const key = e.key.toLowerCase();
       if (e.code === "Space") { e.preventDefault(); $("#btn-play").click(); }
       else if (e.key === "ArrowRight" && e.shiftKey) nextTrack();
       else if (e.key === "ArrowLeft" && e.shiftKey) prevTrack();
@@ -1444,6 +1510,11 @@
       else if (e.key === "ArrowLeft") Engine.seek(Engine.currentTime - 5);
       else if (e.key === "ArrowUp") { const v = Math.min(1, (parseFloat($("#volume").value) + 0.05)); $("#volume").value = v; Engine.setVolume(v); Store.set("volume", v); }
       else if (e.key === "ArrowDown") { const v = Math.max(0, (parseFloat($("#volume").value) - 0.05)); $("#volume").value = v; Engine.setVolume(v); Store.set("volume", v); }
+      else if (key === "f") toggleFocus();
+      else if (key === "l") $("#btn-like").click();
+      else if (key === "m") muteToggle();
+      else if (key === "v") { if ($("#visual-overlay").classList.contains("hidden")) toggleVisual(); }
+      else if (e.key === "?") $("#shortcuts-modal").classList.remove("hidden");
     });
   }
 
@@ -1569,11 +1640,247 @@
   }
 
   /* ============================================================
+     QOL — paleta de comandos, sono, foco, mini player, drop global
+     ============================================================ */
+  function closeTopModal() {
+    const order = ["palette-modal", "shortcuts-modal", "settings-modal", "discord-modal", "playlist-modal", "addpl-modal"];
+    for (const id of order) {
+      const el = $("#" + id);
+      if (el && !el.classList.contains("hidden")) { el.classList.add("hidden"); return true; }
+    }
+    return false;
+  }
+
+  function toggleFocus(force) {
+    const on = typeof force === "boolean" ? force : !document.body.classList.contains("focus");
+    document.body.classList.toggle("focus", on);
+    $("#btn-mini").classList.remove("hidden");
+    toast(on ? "Modo foco ligado" : "Modo foco desligado");
+  }
+
+  function toggleMini(force) {
+    const on = typeof force === "boolean" ? force : !document.body.classList.contains("mini");
+    document.body.classList.toggle("mini", on);
+    if (on) toast("Mini player — clique no ícone para voltar");
+  }
+
+  function muteToggle() {
+    const v = parseFloat($("#volume").value) || 0;
+    const next = v > 0 ? 0 : (Store.state.lastVolume || 0.8);
+    if (v > 0) Store.set("lastVolume", v);
+    $("#volume").value = next;
+    $("#set-volume").value = next;
+    $("#set-volume-val").textContent = Math.round(next * 100) + "%";
+    Engine.setVolume(next);
+    Store.set("volume", next);
+  }
+
+  function stopSleep(fired) {
+    clearTimeout(sleepTimer);
+    sleepTimer = null;
+    sleepEndsAt = 0;
+    $("#btn-sleep").classList.remove("armed");
+    $("#sleep-label").textContent = "sleep";
+    $("#sleep-menu").classList.add("hidden");
+    if (fired) { Engine.pause(); toast("Temporizador encerrado — playback pausado"); }
+  }
+
+  function armSleep(minutes) {
+    if (!minutes) { stopSleep(false); toast("Temporizador desligado"); return; }
+    clearTimeout(sleepTimer);
+    sleepEndsAt = Date.now() + minutes * 60000;
+    sleepTimer = setTimeout(() => stopSleep(true), minutes * 60000);
+    Store.set("sleepMinutes", minutes);
+    $("#btn-sleep").classList.add("armed");
+    $("#sleep-menu").classList.add("hidden");
+    paintSleepLabel();
+    toast("Vai parar em " + minutes + " min");
+  }
+
+  function paintSleepLabel() {
+    if (!sleepEndsAt) { $("#sleep-label").textContent = "sleep"; return; }
+    const left = Math.max(0, Math.ceil((sleepEndsAt - Date.now()) / 60000));
+    $("#sleep-label").textContent = left + "m";
+  }
+
+  function goView(v) {
+    showView(v);
+    if (v === "home") renderHome();
+    else if (v === "ytmusic") renderYtm();
+    else if (v === "library") renderLibrary();
+    else if (v === "local") renderLocal();
+    else if (v === "search") $("#search-input").focus();
+  }
+
+  function openSettingsPane(name) {
+    $("#btn-settings").click();
+    $$(".settings-tab").forEach((t) => t.classList.toggle("active", t.dataset.set === name));
+    $$(".settings-pane").forEach((p) => p.classList.toggle("active", p.dataset.pane === name));
+  }
+
+  function paletteCommands() {
+    const typed = $("#palette-input").value.trim();
+    const list = [];
+    list.push(
+      { icon: "⌂", label: "Ir para Início", hint: "view", run: () => goView("home") },
+      { icon: "◉", label: "Abrir Catálogo", hint: "view", run: () => goView("ytmusic") },
+      { icon: "⌕", label: "Abrir Busca", hint: "view", run: () => goView("search") },
+      { icon: "♫", label: "Abrir Biblioteca", hint: "view", run: () => goView("library") },
+      { icon: "▤", label: "Abrir Arquivos locais", hint: "view", run: () => goView("local") },
+      { icon: "▶", label: Engine.isPlaying() ? "Pausar" : "Reproduzir", hint: "Espaço", run: () => $("#btn-play").click() },
+      { icon: "⇥", label: "Próxima faixa", hint: "Shift+→", run: nextTrack },
+      { icon: "⇤", label: "Faixa anterior", hint: "Shift+←", run: prevTrack },
+      { icon: "♥", label: "Curtir faixa atual", hint: "L", run: () => $("#btn-like").click() },
+      { icon: "≡", label: "Abrir equalizador", hint: "EQ", run: () => { if ($("#eq-panel").classList.contains("hidden")) toggleEq(); } },
+      { icon: "∿", label: "Abrir visualizador", hint: "V", run: () => { if ($("#visual-overlay").classList.contains("hidden")) toggleVisual(); } },
+      { icon: "▣", label: "Alternar modo foco", hint: "F", run: () => toggleFocus() },
+      { icon: "▭", label: "Alternar mini player", hint: "mini", run: () => toggleMini() },
+      { icon: "◑", label: "Adicionar ao playlist", hint: "fila", run: () => { const t = Store.currentTrack(); if (t) openAddPicker([t]); else toast("Nada tocando"); } },
+      { icon: "⤨", label: "Alternar aleatório", hint: "shuffle", run: () => $("#btn-shuffle").click() },
+      { icon: "×", label: "Limpar fila", hint: "queue", run: () => { Store.clearQueue(); renderQueue(); toast("Fila limpa"); } },
+      { icon: "◐", label: "Alternar tema claro/escuro", hint: "tema", run: () => $("#btn-theme").click() },
+      { icon: "☾", label: "Dormir em 15 min", hint: "sleep", run: () => armSleep(15) },
+      { icon: "☾", label: "Dormir em 30 min", hint: "sleep", run: () => armSleep(30) },
+      { icon: "☾", label: "Dormir em 60 min", hint: "sleep", run: () => armSleep(60) },
+      { icon: "⊘", label: "Desligar temporizador", hint: "sleep", run: () => stopSleep(false) },
+      { icon: "⚙", label: "Abrir configurações", hint: "settings", run: () => openSettingsPane("geral") },
+      { icon: "↻", label: "Verificar atualizações", hint: "update", run: () => { openSettingsPane("atualizacoes"); doCheckUpdates(); } },
+      { icon: "?", label: "Ver atalhos de teclado", hint: "ajuda", run: () => $("#shortcuts-modal").classList.remove("hidden") },
+    );
+    if (window.sonora && window.sonora.desktop && !$("#btn-discord").classList.contains("hidden")) {
+      list.push({ icon: "◈", label: "Configurar Discord", hint: "RPC", run: () => $("#btn-discord").click() });
+    }
+    Store.state.playlists.slice(0, 8).forEach((p) => {
+      list.push({ icon: "♫", label: "Playlist: " + p.name, hint: p.tracks.length + " faixas", run: () => openDetail("playlist", { id: p.id }) });
+    });
+    (Store.state.recent || []).slice(0, 6).forEach((t) => {
+      list.push({ icon: "♪", label: t.title, hint: t.artist, run: () => playFromList([t], 0) });
+    });
+    if (typed) list.push({
+      icon: "⌕", label: 'Buscar "' + typed + '"', hint: "catálogo",
+      run: () => { showView("search"); $("#search-input").value = typed; ui.searchKind = "song"; renderSearch(typed); },
+    });
+    return list;
+  }
+
+  function renderPalette() {
+    const term = $("#palette-input").value.trim().toLowerCase();
+    let all = paletteCommands();
+    if (term) all = all.filter((c) => (c.label + " " + (c.hint || "")).toLowerCase().includes(term));
+    else all = all.slice(0, 14);
+    ui.paletteItems = all.slice(0, 40);
+    ui.paletteIndex = Math.min(ui.paletteIndex, Math.max(0, ui.paletteItems.length - 1));
+    $("#palette-list").innerHTML = ui.paletteItems.length
+      ? ui.paletteItems.map((c, i) => `
+          <div class="palette-item ${i === ui.paletteIndex ? "selected" : ""}" data-pidx="${i}">
+            <span class="pi-icon">${esc(c.icon || "·")}</span>
+            <span class="pi-label">${esc(c.label)}</span>
+            <span class="pi-hint">${esc(c.hint || "")}</span>
+          </div>`).join("")
+      : `<div class="palette-empty">Nada encontrado.</div>`;
+  }
+
+  function openPalette() {
+    $("#palette-modal").classList.remove("hidden");
+    $("#palette-input").value = "";
+    ui.paletteIndex = 0;
+    renderPalette();
+    setTimeout(() => $("#palette-input").focus(), 30);
+  }
+
+  function runPalette(i) {
+    const cmd = ui.paletteItems[i];
+    $("#palette-modal").classList.add("hidden");
+    if (cmd && typeof cmd.run === "function") cmd.run();
+  }
+
+  function wireQol() {
+    $("#btn-palette").addEventListener("click", openPalette);
+    $("#palette-modal").addEventListener("click", (e) => {
+      if (e.target.id === "palette-modal") $("#palette-modal").classList.add("hidden");
+    });
+    $("#palette-input").addEventListener("input", () => { ui.paletteIndex = 0; renderPalette(); });
+    $("#palette-list").addEventListener("click", (e) => {
+      const item = e.target.closest("[data-pidx]");
+      if (item) runPalette(parseInt(item.dataset.pidx, 10));
+    });
+    $("#palette-input").addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); ui.paletteIndex = Math.min(ui.paletteItems.length - 1, ui.paletteIndex + 1); renderPalette(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); ui.paletteIndex = Math.max(0, ui.paletteIndex - 1); renderPalette(); }
+      else if (e.key === "Enter") { e.preventDefault(); runPalette(ui.paletteIndex); }
+      else if (e.key === "Escape") { e.preventDefault(); $("#palette-modal").classList.add("hidden"); }
+    });
+
+    $("#btn-shortcuts").addEventListener("click", () => $("#shortcuts-modal").classList.remove("hidden"));
+    $("#btn-shortcuts-close").addEventListener("click", () => $("#shortcuts-modal").classList.add("hidden"));
+    $("#shortcuts-modal").addEventListener("click", (e) => {
+      if (e.target.id === "shortcuts-modal") $("#shortcuts-modal").classList.add("hidden");
+    });
+
+    $("#btn-focus").addEventListener("click", () => toggleFocus());
+    $("#btn-mini").addEventListener("click", () => toggleMini());
+    $("#now-art").addEventListener("click", () => { if ($("#visual-overlay").classList.contains("hidden")) toggleVisual(); });
+
+    $("#btn-sleep").addEventListener("click", () => $("#sleep-menu").classList.toggle("hidden"));
+    $("#sleep-menu").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sleep]");
+      if (b) armSleep(parseInt(b.dataset.sleep, 10));
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest("#sleep-menu") && !e.target.closest("#btn-sleep")) $("#sleep-menu").classList.add("hidden");
+    });
+    setInterval(paintSleepLabel, 15000);
+
+    $("#status-pill").addEventListener("click", async () => {
+      await Search.redetect();
+      updateBackendStatus();
+      toast("Backends verificados");
+    });
+
+    $("#set-density").addEventListener("change", (e) => { Store.set("density", e.target.value); applyAppearance(); });
+    $("#set-accent").addEventListener("change", (e) => { Store.set("accent", e.target.value); applyAppearance(); });
+    $("#set-focus").addEventListener("change", (e) => Store.set("startFocus", e.target.checked));
+    $("#set-resume").addEventListener("change", (e) => Store.set("resume", e.target.checked));
+    $("#set-playnext").addEventListener("change", (e) => {
+      Store.set("playnext", e.target.checked);
+      applyAppearance();
+      if (ui.view === "home" || ui.view === "library" || ui.view === "local") refreshCurrentView();
+    });
+
+    const gd = $("#global-drop");
+    document.addEventListener("dragenter", (e) => {
+      if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+      e.preventDefault();
+      dragDepth++;
+      gd.classList.remove("hidden");
+    });
+    document.addEventListener("dragover", (e) => {
+      if (gd.classList.contains("hidden")) return;
+      e.preventDefault();
+    });
+    document.addEventListener("dragleave", () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) gd.classList.add("hidden");
+    });
+    document.addEventListener("drop", (e) => {
+      if (gd.classList.contains("hidden")) return;
+      e.preventDefault();
+      dragDepth = 0;
+      gd.classList.add("hidden");
+      if (e.target.closest("#dropzone")) return;
+      if (e.dataTransfer && e.dataTransfer.files) {
+        addLocalFiles(e.dataTransfer.files);
+        goView("local");
+      }
+    });
+  }
+
+  /* ============================================================
      BOOT
      ============================================================ */
   async function boot() {
-    // tema
-    applyTheme();
+    // tema, densidade, acento e modo de partida
+    applyAppearance();
 
     // detecta backend de música completa
     const full = await Search.detect();
@@ -1597,6 +1904,7 @@
     wirePlaylists();
     wireSettings();
     wireUpdates();
+    wireQol();
     wireDiscordUI();
     if (Store.state.showDiscordBtn === false && window.sonora && window.sonora.desktop) {
       $("#btn-discord").classList.add("hidden");
@@ -1624,7 +1932,11 @@
     if (cur) {
       updateNowPlaying(cur);
       const url = playUrl(cur);
-      if (url) Engine.load(url);
+      if (url) {
+        const saved = Store.state.resume ? (Store.state.positions || {})[cur.id] : 0;
+        resumeTarget = saved > 1 ? saved : null;
+        Engine.load(url);
+      }
       $("#btn-like").classList.toggle("active", Store.isLiked(cur));
     }
 
