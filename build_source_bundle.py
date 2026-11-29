@@ -17,6 +17,10 @@ FILES = [
     ("collector.py", "python"),
     ("collector.json", "json"),
     ("COLETOR.md", "markdown"),
+    ("iniciar_coletor.ps1", "powershell"),
+    ("reembalar_zip.ps1", "powershell"),
+    ("INICIAR_COLETOR.bat", "bat"),
+    ("REEMBALAR_ZIP.bat", "bat"),
     ("make_icon.py", "python"),
     ("desktop/package.json", "json"),
     ("desktop/main.js", "javascript"),
@@ -58,6 +62,7 @@ music-app/
 +-- collector.py      coletor central (roda no seu PC, porta 8791)
 +-- collector.json    URL/token do coletor (protegido na atualização)
 +-- COLETOR.md        como expor o coletor e receber de outros PCs
++-- INICIAR_COLETOR.bat / REEMBALAR_ZIP.bat  ativacao em 2 cliques
 +-- make_icon.py      gera icon.png / icon.ico
 +-- desktop/
 |   +-- package.json
