@@ -11,6 +11,10 @@ contextBridge.exposeInMainWorld("sonora", {
   setDiscordClientId: (id) => ipcRenderer.invoke("set-discord-client-id", id),
   sendPresence: (payload) => ipcRenderer.send("discord-presence", payload),
 
+  applyWallpaper: () => ipcRenderer.invoke("wallpaper-apply"),
+  restoreWallpaper: () => ipcRenderer.invoke("wallpaper-restore"),
+  getWallpaperStatus: () => ipcRenderer.invoke("wallpaper-status"),
+
   getUpdateState: () => ipcRenderer.invoke("get-update-state"),
   setUpdateUrl: (url) => ipcRenderer.invoke("set-update-url", url),
   checkUpdates: (url) => ipcRenderer.invoke("check-updates", url),
