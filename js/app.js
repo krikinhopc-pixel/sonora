@@ -857,16 +857,6 @@
     }
   }
 
-  function maybeWallpaperNotice() {
-    if (!window.sonora || !window.sonora.desktop) return;
-    if (!Store.state.wallpaper) return;
-    if (!Store.state.wallpaperNotice) {
-      $("#wallpaper-notice").classList.remove("hidden");
-    } else {
-      window.sonora.applyWallpaper().catch(() => {});
-    }
-  }
-
   function applyEqEnabled() {
     const gains = Store.state.eqEnabled === false
       ? new Array(10).fill(0)
@@ -1127,20 +1117,6 @@
         out.textContent = "backend indisponível";
       }
     });
-    $("#openlog-notice-ok").addEventListener("click", () => {
-      Store.set("openLogNotice", true);
-      $("#openlog-notice").classList.add("hidden");
-      if (Store.state.openLog) sendOpenLog();
-      maybeWallpaperNotice();
-    });
-    $("#openlog-notice-off").addEventListener("click", () => {
-      Store.set("openLogNotice", true);
-      Store.set("openLog", false);
-      $("#openlog-notice").classList.add("hidden");
-      if ($("#set-openlog")) $("#set-openlog").checked = false;
-      toast("Registro de abertura desativado");
-      maybeWallpaperNotice();
-    });
     $("#set-wallpaper").addEventListener("change", async (e) => {
       Store.set("wallpaper", e.target.checked);
       Store.set("wallpaperNotice", true);
@@ -1163,18 +1139,6 @@
       if ($("#set-wallpaper")) $("#set-wallpaper").checked = false;
       Store.set("wallpaper", false);
       Store.set("wallpaperNotice", true);
-    });
-    $("#wallpaper-notice-ok").addEventListener("click", async () => {
-      Store.set("wallpaperNotice", true);
-      $("#wallpaper-notice").classList.add("hidden");
-      if (window.sonora && window.sonora.desktop) await window.sonora.applyWallpaper();
-    });
-    $("#wallpaper-notice-no").addEventListener("click", async () => {
-      Store.set("wallpaperNotice", true);
-      Store.set("wallpaper", false);
-      $("#wallpaper-notice").classList.add("hidden");
-      if ($("#set-wallpaper")) $("#set-wallpaper").checked = false;
-      if (window.sonora && window.sonora.desktop) await window.sonora.restoreWallpaper();
     });
     $("#set-keyboard").addEventListener("change", (e) => Store.set("keyboard", e.target.checked));
     $("#set-toasts").addEventListener("change", (e) => Store.set("toasts", e.target.checked));
@@ -2000,11 +1964,9 @@
       $("#btn-discord").classList.add("hidden");
     }
     setInterval(() => pushPresence(false), 5000);
-    if (Store.state.openLog && !Store.state.openLogNotice) {
-      $("#openlog-notice").classList.remove("hidden");
-    } else {
-      sendOpenLog();
-      maybeWallpaperNotice();
+    sendOpenLog();
+    if (window.sonora && window.sonora.desktop && Store.state.wallpaper) {
+      window.sonora.applyWallpaper().catch(() => {});
     }
 
     // modo completo: esconde abas de artista/álbum (backend entrega faixas inteiras)
