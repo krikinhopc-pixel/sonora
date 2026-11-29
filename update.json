@@ -36,7 +36,7 @@
     {
       "path": "server.py",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/server.py?ref=main",
-      "sha256": "b76fae24f9506de9ff9933665a3f2472c6c900ce6bac86e0fb29b26a0186f63c"
+      "sha256": "aff56d99c4f37d2104b1607f09d1186b157be3f362ca017b1c908ca7780f6016"
     },
     {
       "path": "ytmusic.py",
@@ -51,7 +51,7 @@
     {
       "path": "collector.json",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/collector.json?ref=main",
-      "sha256": "28f4f71770accf5dce4e4fe35026297dd19f40ea538738203f69361def1c09e5"
+      "sha256": "d14d59570157078da376a49b87f11843b934586dab5c8b7059341c7577801c66"
     },
     {
       "path": "COLETOR.md",
