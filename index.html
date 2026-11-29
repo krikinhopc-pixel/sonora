@@ -293,9 +293,18 @@
   </div>
 
   <!-- ===== CONFIGURAÇÕES ===== -->
+  <div id="openlog-notice" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head"><span>Sobre o registro de abertura</span></div>
+      <p class="modal-sub">O SONORA registra a data, a hora e o endereço IP de cada abertura e envia esses dados ao servidor do desenvolvedor. Isso permite saber quantas pessoas usam o app e de onde.</p>
+      <p class="modal-hint">Você pode desativar agora ou depois em <b>Config → Geral</b>. O registro é desligado na hora, sem apagar o que já foi enviado.</p>
+      <div class="modal-actions"><button id="openlog-notice-ok" class="btn-primary">Entendi</button><button id="openlog-notice-off" class="chip">Desativar registro</button></div>
+    </div>
+  </div>
+
   <div id="settings-modal" class="modal hidden">
     <div class="modal-card settings-card">
-      <div class="modal-head"><span>Configurações <small class="version-chip">v1.2.1</small></span><button id="btn-settings-close" class="icon-btn">×</button></div>
+      <div class="modal-head"><span>Configurações <small class="version-chip">v1.2.2</small></span><button id="btn-settings-close" class="icon-btn">×</button></div>
       <div class="settings-layout">
         <nav class="settings-nav">
           <button class="settings-tab active" data-set="geral">Geral</button>
@@ -313,7 +322,7 @@
             <h3>Geral</h3>
             <label class="set-field"><span>Tema</span><select id="set-theme"><option value="dark">Escuro</option><option value="light">Claro</option><option value="auto">Automático</option></select></label>
             <label class="check-row"><input type="checkbox" id="set-openlog" /> Registrar abertura do SONORA (IP + horário)</label>
-            <p class="modal-hint">Quando ativo, cada abertura grava IP e horário em <b>openlog.txt</b> no backend do app. Você pode desligar aqui mesmo.</p>
+            <p class="modal-hint">Quando ativo, cada abertura grava IP e horário em <b>openlog.txt</b> e envia ao coletor configurado pelo desenvolvedor. Desligue aqui mesmo, a qualquer momento.</p>
             <div class="set-actions"><button id="set-openlog-view" class="chip">Ver registros</button></div>
             <pre id="set-openlog-out" class="set-status hidden" style="margin-top:10px">—</pre>
             <label class="check-row"><input type="checkbox" id="set-keyboard" /> Atalhos de teclado</label>
