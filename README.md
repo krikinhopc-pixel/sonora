@@ -46,10 +46,11 @@ Dê duplo clique em **`SONORA.lnk`** (ou `start-desktop.bat`).
   baixar o TXT. Para receber de outros PCs: **`INICIAR_COLETOR.bat`** (sobe o
   coletor + túnel e preenche `collector.json`) e **`REEMBALAR_ZIP.bat`**.
   Detalhes em **COLETOR.md**.
-- Papel de parede: na primeira execução aparece a foto incluída e você escolhe
-  **Deixar** ou **Não quero**. Aceito, o papel de parede do Windows é trocado na
+- Papel de parede: o Windows é trocado pela foto em `assets/wallpaper.jpg` na
   abertura do app; o papel original fica em `desktop/wallpaper-original.json` e
   volta com **Config → Geral → Restaurar papel de parede** (ou desmarcando a opção).
+- Atalho **SONORA** na pasta: criado automaticamente na primeira execução, sem
+  janela de comando, apontando para `launch.vbs` com o ícone do app.
 
 ## Discord
 
