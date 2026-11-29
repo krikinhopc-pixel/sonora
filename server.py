@@ -42,7 +42,7 @@ COLLECTOR_CFG = os.path.join(BASE, "collector.json")
 def collector_config():
     """Config do coletor central (url + token opcional)."""
     try:
-        with open(COLLECTOR_CFG, encoding="utf-8") as fh:
+        with open(COLLECTOR_CFG, encoding="utf-8-sig") as fh:
             cfg = json.load(fh)
         return cfg if isinstance(cfg, dict) else {}
     except Exception:
