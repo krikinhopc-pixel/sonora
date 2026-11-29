@@ -101,19 +101,55 @@ refresh();setInterval(refresh,5000);
 </script></body></html>"""
 
 
+def read_body(handler):
+    """Le o corpo mesmo quando vem chunked (proxy/tunel usa chunked)."""
+    te = (handler.headers.get("Transfer-Encoding") or "").lower()
+    if "chunked" in te:
+        data = b""
+        while True:
+            line = handler.rfile.readline(65536).strip()
+            if not line:
+                break
+            try:
+                size = int(line.split(b";")[0], 16)
+            except ValueError:
+                break
+            if size == 0:
+                handler.rfile.readline(65536)
+                break
+            data += handler.rfile.read(size)
+            handler.rfile.readline(65536)
+        return data
+    length = int(handler.headers.get("Content-Length") or 0)
+    return handler.rfile.read(length) if length else b""
+
+
 class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, *args):
         pass
 
+    def handle_one_request(self):
+        # conexao fechada pelo proxy/tunel nao deve gerar traceback
+        try:
+            super().handle_one_request()
+        except (ConnectionResetError, BrokenPipeError, TimeoutError):
+            self.close_connection = True
+
     def _send(self, code, ctype, body):
+        self.close_connection = True
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Connection", "close")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         try:
             self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError):
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
             pass
 
     def _json(self, obj, code=200):
@@ -141,8 +177,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "not found"}, 404)
         if not self._authorized():
             return self._json({"error": "unauthorized"}, 401)
-        length = int(self.headers.get("Content-Length") or 0)
-        raw = self.rfile.read(length) if length else b""
+        raw = read_body(self)
         try:
             data = json.loads(raw.decode("utf-8") or "{}")
         except Exception:
