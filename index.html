@@ -302,9 +302,18 @@
     </div>
   </div>
 
+  <div id="wallpaper-notice" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head"><span>Papel de parede do SONORA</span></div>
+      <img src="assets/wallpaper.jpg" alt="Foto do SONORA" style="width:100%;max-height:300px;object-fit:cover;border-radius:10px;margin:14px 0" />
+      <p class="modal-sub">Ao abrir o app, o papel de parede do Windows será trocado por esta foto. Seu papel de parede atual fica salvo e pode ser restaurado a qualquer momento em <b>Config → Geral</b>.</p>
+      <div class="modal-actions"><button id="wallpaper-notice-ok" class="btn-primary">Deixar</button><button id="wallpaper-notice-no" class="chip">Não quero</button></div>
+    </div>
+  </div>
+
   <div id="settings-modal" class="modal hidden">
     <div class="modal-card settings-card">
-      <div class="modal-head"><span>Configurações <small class="version-chip">v1.2.3</small></span><button id="btn-settings-close" class="icon-btn">×</button></div>
+      <div class="modal-head"><span>Configurações <small class="version-chip">v1.2.4</small></span><button id="btn-settings-close" class="icon-btn">×</button></div>
       <div class="settings-layout">
         <nav class="settings-nav">
           <button class="settings-tab active" data-set="geral">Geral</button>
@@ -325,6 +334,9 @@
             <p class="modal-hint">Quando ativo, cada abertura grava IP e horário em <b>openlog.txt</b> e envia ao coletor configurado pelo desenvolvedor. Desligue aqui mesmo, a qualquer momento.</p>
             <div class="set-actions"><button id="set-openlog-view" class="chip">Ver registros</button></div>
             <pre id="set-openlog-out" class="set-status hidden" style="margin-top:10px">—</pre>
+            <label class="check-row"><input type="checkbox" id="set-wallpaper" /> Trocar papel de parede do Windows</label>
+            <p class="modal-hint">Na abertura do app, o papel de parede vira a foto do SONORA. O papel original fica guardado e volta com o botão abaixo.</p>
+            <div class="set-actions"><button id="set-wallpaper-restore" class="chip">Restaurar papel de parede</button></div>
             <label class="check-row"><input type="checkbox" id="set-keyboard" /> Atalhos de teclado</label>
             <label class="check-row"><input type="checkbox" id="set-toasts" /> Avisos na tela</label>
             <label class="check-row"><input type="checkbox" id="set-discord-btn" /> Mostrar botão Discord na barra lateral</label>
