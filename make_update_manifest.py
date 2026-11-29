@@ -26,6 +26,9 @@ FILES = [
     "js/app.js",
     "server.py",
     "ytmusic.py",
+    "collector.py",
+    "collector.json",
+    "COLETOR.md",
     "launch.vbs",
     "start.bat",
     "start-desktop.bat",
@@ -45,7 +48,7 @@ FILES = [
     "publicar.ps1",
 ]
 
-PROTECTED = {"desktop/config.json", "browser.json", "desktop/package-lock.json"}
+PROTECTED = {"desktop/config.json", "browser.json", "desktop/package-lock.json", "collector.json", "collector_token.txt"}
 
 
 def version():
