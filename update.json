@@ -51,7 +51,7 @@
     {
       "path": "collector.json",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/collector.json?ref=main",
-      "sha256": "7baad8ca165252ee87e2d53faf941fca5554bf7a4596260c169d4ef38ee6da05"
+      "sha256": "28f4f71770accf5dce4e4fe35026297dd19f40ea538738203f69361def1c09e5"
     },
     {
       "path": "COLETOR.md",
