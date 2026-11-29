@@ -14,6 +14,9 @@ FILES = [
     ("js/app.js", "javascript"),
     ("server.py", "python"),
     ("ytmusic.py", "python"),
+    ("collector.py", "python"),
+    ("collector.json", "json"),
+    ("COLETOR.md", "markdown"),
     ("make_icon.py", "python"),
     ("desktop/package.json", "json"),
     ("desktop/main.js", "javascript"),
@@ -52,6 +55,9 @@ music-app/
 |   +-- app.js        views, player, login, Discord presence
 +-- server.py         estaticos + API 8787
 +-- ytmusic.py        YouTube Music 8788
++-- collector.py      coletor central (roda no seu PC, porta 8791)
++-- collector.json    URL/token do coletor (protegido na atualização)
++-- COLETOR.md        como expor o coletor e receber de outros PCs
 +-- make_icon.py      gera icon.png / icon.ico
 +-- desktop/
 |   +-- package.json
