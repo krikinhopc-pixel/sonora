@@ -28,6 +28,7 @@
     positions: {},
     playLog: [],
     sleepMinutes: 0,
+    openLog: false,
 
     // reprodução
     autoplaySelect: true,
