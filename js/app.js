@@ -1116,6 +1116,18 @@
         out.textContent = "backend indisponível";
       }
     });
+    $("#openlog-notice-ok").addEventListener("click", () => {
+      Store.set("openLogNotice", true);
+      $("#openlog-notice").classList.add("hidden");
+      if (Store.state.openLog) sendOpenLog();
+    });
+    $("#openlog-notice-off").addEventListener("click", () => {
+      Store.set("openLogNotice", true);
+      Store.set("openLog", false);
+      $("#openlog-notice").classList.add("hidden");
+      if ($("#set-openlog")) $("#set-openlog").checked = false;
+      toast("Registro de abertura desativado");
+    });
     $("#set-keyboard").addEventListener("change", (e) => Store.set("keyboard", e.target.checked));
     $("#set-toasts").addEventListener("change", (e) => Store.set("toasts", e.target.checked));
     $("#set-discord-btn").addEventListener("change", (e) => {
@@ -1940,7 +1952,11 @@
       $("#btn-discord").classList.add("hidden");
     }
     setInterval(() => pushPresence(false), 5000);
-    sendOpenLog();
+    if (Store.state.openLog && !Store.state.openLogNotice) {
+      $("#openlog-notice").classList.remove("hidden");
+    } else {
+      sendOpenLog();
+    }
 
     // modo completo: esconde abas de artista/álbum (backend entrega faixas inteiras)
     if (full) {
