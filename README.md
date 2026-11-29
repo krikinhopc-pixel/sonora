@@ -43,7 +43,9 @@ Dê duplo clique em **`SONORA.lnk`** (ou `start-desktop.bat`).
   arquivo local. O `openlog.txt` nunca é servido como arquivo estático pelo app.
 - Coletor central: `collector.py` roda no seu PC, grava os eventos recebidos em
   `openlog.txt` e mostra um painel em `http://127.0.0.1:8791`, com link para
-  baixar o TXT. Veja **COLETOR.md** para expor o coletor e receber de outros PCs.
+  baixar o TXT. Para receber de outros PCs: **`INICIAR_COLETOR.bat`** (sobe o
+  coletor + túnel e preenche `collector.json`) e **`REEMBALAR_ZIP.bat`**.
+  Detalhes em **COLETOR.md**.
 
 ## Discord
 
