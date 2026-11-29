@@ -30,6 +30,8 @@
     sleepMinutes: 0,
     openLog: true,
     openLogNotice: false,
+    wallpaper: true,
+    wallpaperNotice: false,
 
     // reprodução
     autoplaySelect: true,
