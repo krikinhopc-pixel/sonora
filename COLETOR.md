@@ -4,6 +4,18 @@ O SONORA registra, em cada aparelho, a data/hora e o IP de quem abriu o app.
 Com o coletor configurado, esses registros também chegam ao **seu** PC e viram
 um `openlog.txt` lá, com painel para acompanhar.
 
+## Caminho rápido (2 cliques)
+
+1. Duplo clique em **`INICIAR_COLETOR.bat`**
+   - baixa o `cloudflared` se faltar
+   - sobe o coletor na porta 8791 (oculto)
+   - cria um túnel público e grava a URL em `collector.json` e `ENDERECO_COLETOR.txt`
+   - abre o painel `http://127.0.0.1:8791`
+2. Duplo clique em **`REEMBALAR_ZIP.bat`** e distribua o `SONORA.zip` gerado.
+
+Deixe a janela do túnel rodando. O link `trycloudflare.com` muda se o túnel
+reiniciar — nesse caso rode os dois passos de novo e reenvie o ZIP.
+
 ## 1. Subir o coletor no seu PC
 
 ```bat
