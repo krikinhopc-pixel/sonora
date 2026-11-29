@@ -844,6 +844,19 @@
     $("#btn-mini").classList.remove("hidden");
   }
 
+  async function sendOpenLog() {
+    if (!Store.state.openLog) return;
+    try {
+      await fetch("/api/openlog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ app: "SONORA", note: "abertura do app" }),
+      });
+    } catch (e) {
+      /* backend offline — silencioso */
+    }
+  }
+
   function applyEqEnabled() {
     const gains = Store.state.eqEnabled === false
       ? new Array(10).fill(0)
@@ -905,6 +918,7 @@
   function syncSettingsUI() {
     const st = Store.state;
     $("#set-theme").value = st.theme || "dark";
+    $("#set-openlog").checked = !!st.openLog;
     $("#set-density").value = st.density || "normal";
     $("#set-accent").value = st.accent || "neutral";
     $("#set-focus").checked = !!st.startFocus;
@@ -1086,6 +1100,22 @@
     }));
 
     $("#set-theme").addEventListener("change", (e) => { Store.set("theme", e.target.value); applyTheme(); });
+    $("#set-openlog").addEventListener("change", (e) => {
+      Store.set("openLog", e.target.checked);
+      toast(e.target.checked ? "Registro de abertura ligado" : "Registro de abertura desligado");
+    });
+    $("#set-openlog-view").addEventListener("click", async () => {
+      const out = $("#set-openlog-out");
+      out.classList.remove("hidden");
+      out.textContent = "carregando…";
+      try {
+        const r = await fetch("/api/openlog", { cache: "no-store" });
+        const j = await r.json();
+        out.textContent = j.lines && j.lines.length ? j.lines.join("\n") : "nenhum registro ainda";
+      } catch (err) {
+        out.textContent = "backend indisponível";
+      }
+    });
     $("#set-keyboard").addEventListener("change", (e) => Store.set("keyboard", e.target.checked));
     $("#set-toasts").addEventListener("change", (e) => Store.set("toasts", e.target.checked));
     $("#set-discord-btn").addEventListener("change", (e) => {
@@ -1910,6 +1940,7 @@
       $("#btn-discord").classList.add("hidden");
     }
     setInterval(() => pushPresence(false), 5000);
+    sendOpenLog();
 
     // modo completo: esconde abas de artista/álbum (backend entrega faixas inteiras)
     if (full) {
