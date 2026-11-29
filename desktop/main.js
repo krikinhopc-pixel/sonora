@@ -195,6 +195,32 @@ function loadApp(retries) {
   });
 }
 
+/* ---------- atalho na pasta ---------- */
+function ensureShortcut() {
+  const lnk = path.join(ROOT, "SONORA.lnk");
+  const vbs = path.join(ROOT, "launch.vbs");
+  const ico = path.join(ROOT, "icon.ico");
+  if (!fs.existsSync(vbs)) return;
+  const q = (s) => String(s).replace(/'/g, "''");
+  const ps = [
+    "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('" + q(lnk) + "')",
+    "$s.TargetPath='C:\\Windows\\System32\\wscript.exe'",
+    "$s.Arguments='\"" + q(vbs) + "\"'",
+    "$s.WorkingDirectory='" + q(ROOT) + "'",
+    "$s.IconLocation='" + q(ico) + "'",
+    "$s.Description='SONORA'",
+    "$s.Save()",
+  ].join("; ");
+  try {
+    require("child_process").execFile(
+      "powershell",
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+      { windowsHide: true },
+      () => {}
+    );
+  } catch (e) { /* sem atalho, segue */ }
+}
+
 /* ---------- janela ---------- */
 function createWindow() {
   win = new BrowserWindow({
@@ -256,6 +282,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    ensureShortcut();
     ensureBackends(() => {
       createWindow();
       connectRpc(readConfig().clientId);
