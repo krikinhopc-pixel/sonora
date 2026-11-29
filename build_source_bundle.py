@@ -25,6 +25,7 @@ FILES = [
     ("desktop/package.json", "json"),
     ("desktop/main.js", "javascript"),
     ("desktop/preload.js", "javascript"),
+    ("desktop/wallpaper.js", "javascript"),
     ("desktop/updater.js", "javascript"),
     ("desktop/version.json", "json"),
     ("desktop/update-default.json", "json"),
@@ -63,11 +64,14 @@ music-app/
 +-- collector.json    URL/token do coletor (protegido na atualização)
 +-- COLETOR.md        como expor o coletor e receber de outros PCs
 +-- INICIAR_COLETOR.bat / REEMBALAR_ZIP.bat  ativacao em 2 cliques
++-- assets/
+|   +-- wallpaper.jpg  foto usada como papel de parede (binario, fora deste MD)
 +-- make_icon.py      gera icon.png / icon.ico
 +-- desktop/
 |   +-- package.json
 |   +-- main.js       Electron + Discord RPC + backends
 |   +-- preload.js    ponte IPC segura
+|   +-- wallpaper.js  papel de parede + restauracao
 |   +-- updater.js    atualização automática (SHA-256 + relaunch)
 |   +-- version.json  versão local
 |   +-- node_modules/ (gerado por npm install)
