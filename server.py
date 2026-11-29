@@ -36,6 +36,44 @@ _resolve_lock = threading.Lock()
 RESOLVE_TTL = 3300  # ~55 min
 
 _openlog_lock = threading.Lock()
+COLLECTOR_CFG = os.path.join(BASE, "collector.json")
+
+
+def collector_config():
+    """Config do coletor central (url + token opcional)."""
+    try:
+        with open(COLLECTOR_CFG, encoding="utf-8") as fh:
+            cfg = json.load(fh)
+        return cfg if isinstance(cfg, dict) else {}
+    except Exception:
+        return {}
+
+
+def forward_open(ip, note=""):
+    """Encaminha a abertura ao coletor central, se houver URL configurada."""
+    cfg = collector_config()
+    url = str(cfg.get("url") or "").strip()
+    if not url:
+        return
+    payload = json.dumps({
+        "app": "SONORA",
+        "note": note,
+        "clientIp": ip,
+        "ts": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+    }).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    token = str(cfg.get("token") or "").strip()
+    if token:
+        headers["X-Sonora-Token"] = token
+
+    def _send():
+        try:
+            req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+            urllib.request.urlopen(req, timeout=8).close()
+        except Exception:
+            pass
+
+    threading.Thread(target=_send, daemon=True).start()
 
 
 def record_open(ip, note=""):
@@ -141,7 +179,9 @@ class Handler(BaseHTTPRequestHandler):
             ip = fwd.split(",")[0].strip()
         note = data.get("note") or data.get("app") or "SONORA"
         record_open(ip, note)
-        return self._json({"ok": True, "log": "openlog.txt"})
+        forward_open(ip, note)
+        remote = bool(str(collector_config().get("url") or "").strip())
+        return self._json({"ok": True, "log": "openlog.txt", "remote": remote})
 
     # ---------- GET ----------
     def do_GET(self):
