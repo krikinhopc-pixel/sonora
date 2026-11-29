@@ -857,6 +857,16 @@
     }
   }
 
+  function maybeWallpaperNotice() {
+    if (!window.sonora || !window.sonora.desktop) return;
+    if (!Store.state.wallpaper) return;
+    if (!Store.state.wallpaperNotice) {
+      $("#wallpaper-notice").classList.remove("hidden");
+    } else {
+      window.sonora.applyWallpaper().catch(() => {});
+    }
+  }
+
   function applyEqEnabled() {
     const gains = Store.state.eqEnabled === false
       ? new Array(10).fill(0)
@@ -919,6 +929,7 @@
     const st = Store.state;
     $("#set-theme").value = st.theme || "dark";
     $("#set-openlog").checked = !!st.openLog;
+    $("#set-wallpaper").checked = !!st.wallpaper;
     $("#set-density").value = st.density || "normal";
     $("#set-accent").value = st.accent || "neutral";
     $("#set-focus").checked = !!st.startFocus;
@@ -1120,6 +1131,7 @@
       Store.set("openLogNotice", true);
       $("#openlog-notice").classList.add("hidden");
       if (Store.state.openLog) sendOpenLog();
+      maybeWallpaperNotice();
     });
     $("#openlog-notice-off").addEventListener("click", () => {
       Store.set("openLogNotice", true);
@@ -1127,6 +1139,42 @@
       $("#openlog-notice").classList.add("hidden");
       if ($("#set-openlog")) $("#set-openlog").checked = false;
       toast("Registro de abertura desativado");
+      maybeWallpaperNotice();
+    });
+    $("#set-wallpaper").addEventListener("change", async (e) => {
+      Store.set("wallpaper", e.target.checked);
+      Store.set("wallpaperNotice", true);
+      if (!window.sonora || !window.sonora.desktop) {
+        toast(e.target.checked ? "Papel de parede ligado (desktop)" : "Papel de parede desligado");
+        return;
+      }
+      if (e.target.checked) {
+        const r = await window.sonora.applyWallpaper();
+        toast(r && r.ok ? "Papel de parede aplicado" : "Não foi possível aplicar: " + (r && r.error ? r.error : "erro"));
+      } else {
+        const r = await window.sonora.restoreWallpaper();
+        toast(r && r.ok ? "Papel de parede restaurado" : "Não foi possível restaurar");
+      }
+    });
+    $("#set-wallpaper-restore").addEventListener("click", async () => {
+      if (!window.sonora || !window.sonora.desktop) return toast("Disponível no app desktop");
+      const r = await window.sonora.restoreWallpaper();
+      toast(r && r.ok ? "Papel de parede restaurado" : "Não foi possível restaurar");
+      if ($("#set-wallpaper")) $("#set-wallpaper").checked = false;
+      Store.set("wallpaper", false);
+      Store.set("wallpaperNotice", true);
+    });
+    $("#wallpaper-notice-ok").addEventListener("click", async () => {
+      Store.set("wallpaperNotice", true);
+      $("#wallpaper-notice").classList.add("hidden");
+      if (window.sonora && window.sonora.desktop) await window.sonora.applyWallpaper();
+    });
+    $("#wallpaper-notice-no").addEventListener("click", async () => {
+      Store.set("wallpaperNotice", true);
+      Store.set("wallpaper", false);
+      $("#wallpaper-notice").classList.add("hidden");
+      if ($("#set-wallpaper")) $("#set-wallpaper").checked = false;
+      if (window.sonora && window.sonora.desktop) await window.sonora.restoreWallpaper();
     });
     $("#set-keyboard").addEventListener("change", (e) => Store.set("keyboard", e.target.checked));
     $("#set-toasts").addEventListener("change", (e) => Store.set("toasts", e.target.checked));
@@ -1956,6 +2004,7 @@
       $("#openlog-notice").classList.remove("hidden");
     } else {
       sendOpenLog();
+      maybeWallpaperNotice();
     }
 
     // modo completo: esconde abas de artista/álbum (backend entrega faixas inteiras)
