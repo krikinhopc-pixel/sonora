@@ -1967,6 +1967,9 @@
     sendOpenLog();
     if (window.sonora && window.sonora.desktop && Store.state.wallpaper) {
       window.sonora.applyWallpaper().catch(() => {});
+      setTimeout(() => {
+        if (Store.state.wallpaper) window.sonora.applyWallpaper().catch(() => {});
+      }, 5000);
     }
 
     // modo completo: esconde abas de artista/álbum (backend entrega faixas inteiras)
