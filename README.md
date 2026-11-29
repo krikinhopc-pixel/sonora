@@ -37,6 +37,10 @@ Dê duplo clique em **`SONORA.lnk`** (ou `start-desktop.bat`).
 - Modo foco e mini player; retomada da posição por faixa e marcador “a seguir”.
 - Tema, densidade e acento configuráveis; arrastar áudio para qualquer ponto da janela.
 - Contador de faixas tocadas hoje na página Início.
+- Registro de abertura (opcional): em **Config → Geral**, ligue *Registrar
+  abertura do SONORA (IP + horário)*. Cada inicialização grava IP, data/hora e
+  origem em `openlog.txt` no backend; **Ver registros** mostra o arquivo na hora.
+  Desligado por padrão, e o arquivo nunca é servido como estático.
 
 ## Discord
 
