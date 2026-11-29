@@ -1,12 +1,12 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "notes": "Atualização automática SONORA",
   "force": false,
   "files": [
     {
       "path": "index.html",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/index.html?ref=main",
-      "sha256": "b82774f43d01725ccbd9a7f8b93ce83fe7f2b4e90f5eb35a6024d2940395d5d3"
+      "sha256": "afda68aadf5c951075330bf89bb4a44ee3faf3aeeee3330d8a2c4551e9a4aabb"
     },
     {
       "path": "css/style.css",
@@ -16,7 +16,7 @@
     {
       "path": "js/store.js",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/js/store.js?ref=main",
-      "sha256": "55f071c1ab0591e1099193a47f8bde72e4431786b211a3c34445558247a7f6f1"
+      "sha256": "f5fd59c9d96bb1a1a5cf4eaf7ad1f8b225e95f607910d98eb47cb7b8f69e0ee3"
     },
     {
       "path": "js/search.js",
@@ -31,12 +31,12 @@
     {
       "path": "js/app.js",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/js/app.js?ref=main",
-      "sha256": "5a6bfa12ee204f21ea034748ee0f36c15a1830b701c9961cd351da33f89aa325"
+      "sha256": "e5d29b575ff6a1d81d0df592d4effc19508ce4167254c68c076f2aebb66eed86"
     },
     {
       "path": "server.py",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/server.py?ref=main",
-      "sha256": "8990542ca08ac54f36098398e1f6ab20eaa354463bb09a0c4fdbbdc830661c15"
+      "sha256": "3c4bd668294e2ef38d2ff3fd0aab589bbb209c9ba3bfe724e2e6ad2449d2b109"
     },
     {
       "path": "ytmusic.py",
@@ -61,7 +61,7 @@
     {
       "path": "README.md",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/README.md?ref=main",
-      "sha256": "463652a0dc4264068128aa6a6579f453ea94887e656dd9a46a4de9c72d1e0d95"
+      "sha256": "8161e7f4b2a9f835a170183079eb242a36d31c3f5f8266b95c73fb7b2adde70c"
     },
     {
       "path": "PARA_AMIGOS.txt",
@@ -91,7 +91,7 @@
     {
       "path": "desktop/version.json",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/desktop/version.json?ref=main",
-      "sha256": "cd29f2832dcc3f710b9eaf449f74fa6af3a3ece4dc38d8473e5f4f1f46a7266a"
+      "sha256": "fc10bffd324d6209b99bfd8a38dbeb00b547d66e7e156fdadd8582493c34abdb"
     },
     {
       "path": "desktop/update-default.json",
