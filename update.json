@@ -1,12 +1,12 @@
 {
-  "version": "1.2.4",
+  "version": "1.2.5",
   "notes": "Atualização automática SONORA",
   "force": false,
   "files": [
     {
       "path": "index.html",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/index.html?ref=main",
-      "sha256": "fa0c2322f5af7a94d274cfa4fc4c6da3aa8f98645acd5908006eb2e5422a3ae3"
+      "sha256": "41a6deec18f5c8ee17f0502e2edb3433b8094905aaba84e24640a0de1630e480"
     },
     {
       "path": "css/style.css",
@@ -31,7 +31,7 @@
     {
       "path": "js/app.js",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/js/app.js?ref=main",
-      "sha256": "b1be12317556dc96c714fad7db11d9992e70895cf5e0452493358bcba60c1b13"
+      "sha256": "d4e9b94410f6209e919d6401b0b3251a29621979aa7e7825f90c568fcdc814e5"
     },
     {
       "path": "server.py",
@@ -66,7 +66,7 @@
     {
       "path": "reembalar_zip.ps1",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/reembalar_zip.ps1?ref=main",
-      "sha256": "6f396211e1b6bfd4e040a17b8d996c4beec119ad236e65e0c8dfd538bbc28e60"
+      "sha256": "7c6dc2411f73c0cb1b84e58f4f74ae849c0d1035221e4be6ebc900161d92804f"
     },
     {
       "path": "INICIAR_COLETOR.bat",
@@ -96,7 +96,7 @@
     {
       "path": "README.md",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/README.md?ref=main",
-      "sha256": "03c2301a04838faf9e704afedb704e0feadb25f71fc95f1e74b5c9001bad4a1e"
+      "sha256": "a77e98c1f02ab88fc81d1377b3648c8732f23dc925369cc4ebb6d7f241dd489d"
     },
     {
       "path": "PARA_AMIGOS.txt",
@@ -116,7 +116,7 @@
     {
       "path": "desktop/main.js",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/desktop/main.js?ref=main",
-      "sha256": "c46a77c5e4a33738f1a7bbb62e6ec6923601dba568e80a760813fdd756217e40"
+      "sha256": "d49797365181406f68a2b4a1f8b4ad02e9349e3d97295bcc309469d17eb38ac6"
     },
     {
       "path": "desktop/preload.js",
@@ -136,7 +136,7 @@
     {
       "path": "desktop/version.json",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/desktop/version.json?ref=main",
-      "sha256": "372335e533407f0009b082361510057de1a2e407483e777015183305cb913e7f"
+      "sha256": "3e174ab4fded11d95d4c2d2f66f06dc1a9768245a38a7e3c4c1e92141af64192"
     },
     {
       "path": "desktop/update-default.json",
