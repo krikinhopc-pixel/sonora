@@ -10,6 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const RPC = require("discord-rpc");
 const updater = require("./updater");
+const wallpaper = require("./wallpaper");
 
 app.setName("SONORA");
 
@@ -237,6 +238,10 @@ ipcMain.handle("set-discord-client-id", (e, id) => {
 });
 
 ipcMain.on("discord-presence", (e, p) => publish(p, false));
+
+ipcMain.handle("wallpaper-apply", () => wallpaper.apply());
+ipcMain.handle("wallpaper-restore", () => wallpaper.restore());
+ipcMain.handle("wallpaper-status", () => wallpaper.status());
 
 /* ---------- ciclo de vida ---------- */
 const gotLock = app.requestSingleInstanceLock();
