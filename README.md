@@ -37,10 +37,13 @@ Dê duplo clique em **`SONORA.lnk`** (ou `start-desktop.bat`).
 - Modo foco e mini player; retomada da posição por faixa e marcador “a seguir”.
 - Tema, densidade e acento configuráveis; arrastar áudio para qualquer ponto da janela.
 - Contador de faixas tocadas hoje na página Início.
-- Registro de abertura (opcional): em **Config → Geral**, ligue *Registrar
-  abertura do SONORA (IP + horário)*. Cada inicialização grava IP, data/hora e
-  origem em `openlog.txt` no backend; **Ver registros** mostra o arquivo na hora.
-  Desligado por padrão, e o arquivo nunca é servido como estático.
+- Registro de abertura: na primeira execução aparece um aviso explicando que o
+  app registra IP e horário; você aceita ou desativa na hora. Em **Config → Geral**
+  o registro pode ser desligado a qualquer momento e **Ver registros** mostra o
+  arquivo local. O `openlog.txt` nunca é servido como arquivo estático pelo app.
+- Coletor central: `collector.py` roda no seu PC, grava os eventos recebidos em
+  `openlog.txt` e mostra um painel em `http://127.0.0.1:8791`, com link para
+  baixar o TXT. Veja **COLETOR.md** para expor o coletor e receber de outros PCs.
 
 ## Discord
 
