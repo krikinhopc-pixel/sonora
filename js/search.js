@@ -79,6 +79,9 @@
       };
       if (Array.isArray(j.results)) j.results.forEach(fix);
       if (Array.isArray(j.tracks)) j.tracks.forEach(fix);
+      if (Array.isArray(j.songs)) j.songs.forEach(fix);
+      if (Array.isArray(j.videos)) j.videos.forEach(fix);
+      if (Array.isArray(j.latest)) j.latest.forEach(fix);
       if (j.sections) Object.values(j.sections).forEach((arr) => (arr || []).forEach(fix));
       return j;
     },
@@ -152,7 +155,9 @@
     async query(term, kind, limit) {
       if (!term || !term.trim()) return [];
       if (this.ytm) {
-        const j = await this.ytmGet("/search?q=" + encodeURIComponent(term) + "&limit=" + (limit || 30));
+        const k = kind === "artist" ? "artist" : kind === "album" ? "album" : "song";
+        const j = await this.ytmGet("/search?q=" + encodeURIComponent(term) +
+          "&limit=" + (limit || 30) + "&kind=" + k);
         return j.results || [];
       }
       if (this.backend) {
@@ -199,6 +204,8 @@
     ytmPlaylist(id) { return this.ytmGet("/playlist?id=" + encodeURIComponent(id)); },
     ytmAlbum(id)    { return this.ytmGet("/album?id=" + encodeURIComponent(id)); },
     ytmArtist(id)   { return this.ytmGet("/artist?id=" + encodeURIComponent(id)); },
+    ytmArtistAll(id) { return this.ytmGet("/artist/tracks?id=" + encodeURIComponent(id)); },
+    ytmRefresh()    { return this.ytmGet("/refresh?ts=" + Date.now()); },
     ytmSongs()      { return this.ytmGet("/library"); },
     ytmLiked()      { return this.ytmGet("/liked"); },
     ytmHistory()    { return this.ytmGet("/history"); },
