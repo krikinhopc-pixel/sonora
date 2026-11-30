@@ -16,6 +16,10 @@ contextBridge.exposeInMainWorld("sonora", {
   checkUpdates: (url) => ipcRenderer.invoke("check-updates", url),
   applyUpdate: (manifest) => ipcRenderer.invoke("apply-update", manifest),
 
+  getWallpaperState: () => ipcRenderer.invoke("get-wallpaper-state"),
+  setWallpaper: (enabled) => ipcRenderer.invoke("set-wallpaper", enabled),
+  restoreWallpaper: () => ipcRenderer.invoke("restore-wallpaper"),
+
   onDiscordStatus: (cb) => {
     ipcRenderer.on("discord-status", (_, status) => cb(status));
     return () => ipcRenderer.removeAllListeners("discord-status");
