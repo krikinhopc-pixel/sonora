@@ -1047,7 +1047,6 @@
     renderMiniEq();
     updateStats();
     updateBackendStatus();
-    syncWallpaperUI();
     loadOpenlog();
     if (window.sonora && window.sonora.desktop) {
       window.sonora.getDiscordConfig().then(renderDiscordStatus).catch(() => {});
@@ -1055,52 +1054,6 @@
     } else {
       renderDiscordStatus({ configured: false });
       refreshUpdateState();
-    }
-  }
-
-  /* ---------- papel de parede (desktop) ---------- */
-  async function syncWallpaperUI() {
-    const box = $("#set-wallpaper");
-    const out = $("#set-wallpaper-status");
-    if (!box || !out) return;
-    if (!window.sonora || !window.sonora.desktop || !window.sonora.getWallpaperState) {
-      box.checked = false;
-      box.disabled = true;
-      out.textContent = "disponível só no app desktop (Windows)";
-      return;
-    }
-    try {
-      const st = await window.sonora.getWallpaperState();
-      box.disabled = !st.supported || !st.asset;
-      box.checked = !!st.enabled;
-      if (st.error) out.textContent = st.error;
-      else if (!st.supported) out.textContent = "só funciona no Windows";
-      else if (!st.asset) out.textContent = "assets/wallpaper.jpg não encontrado";
-      else if (st.enabled) out.textContent = "aplicado • seu papel de parede original guardado para restaurar";
-      else out.textContent = "desligado • seu papel de parede atual está intacto";
-    } catch (e) {
-      out.textContent = "não foi possível ler o estado";
-    }
-  }
-
-  async function setWallpaperEnabled(on) {
-    if (!window.sonora || !window.sonora.desktop) { toast("Disponível no app desktop"); return; }
-    const out = $("#set-wallpaper-status");
-    out.textContent = on ? "aplicando…" : "restaurando…";
-    try {
-      const st = on ? await window.sonora.setWallpaper(true) : await window.sonora.restoreWallpaper();
-      if (st.error) {
-        toast(st.error);
-        $("#set-wallpaper").checked = false;
-      } else {
-        toast(on ? "Papel de parede do SONORA aplicado" : "Papel de parede original restaurado");
-      }
-      Store.set("wallpaper", !!(st && st.enabled));
-      await syncWallpaperUI();
-    } catch (e) {
-      toast("Falha ao trocar o papel de parede");
-      $("#set-wallpaper").checked = false;
-      await syncWallpaperUI();
     }
   }
 
@@ -1284,11 +1237,6 @@
     });
     $("#set-reload").addEventListener("click", () => location.reload());
 
-    $("#set-wallpaper").addEventListener("change", (e) => setWallpaperEnabled(e.target.checked));
-    $("#set-wallpaper-restore").addEventListener("click", () => {
-      $("#set-wallpaper").checked = false;
-      setWallpaperEnabled(false);
-    });
     $("#set-openlog-refresh").addEventListener("click", loadOpenlog);
     $("#set-openlog-copy").addEventListener("click", async () => {
       try {
