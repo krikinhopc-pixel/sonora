@@ -27,6 +27,7 @@
     ytmTab: "explore",
     libraryTab: "liked",
     detail: null, // { type, data }
+    artistView: null,
     lastTerm: "",
     lastResults: [],
     editPlaylistId: null,
@@ -382,7 +383,21 @@
       ui.lastTerm = term;
       ui.lastResults = results;
       if (!results.length) { wrap.innerHTML = `<div class="empty-hint">Nada encontrado para “${esc(term)}”.</div>`; return; }
-      if (Search.ytm || Search.backend || ui.searchKind === "song") {
+      if (Search.ytm && ui.searchKind === "artist") {
+        wrap.innerHTML = `<div class="card-grid">${results.map((a) => `
+          <div class="card" data-artist="${esc(a.id)}" data-name="${esc(a.name)}" data-ytd="1">
+            <div class="card-art" style="border-radius:50%">${a.art ? `<img src="${esc(a.art)}" loading="lazy">` : `<span style="font-size:30px;color:var(--muted)">${esc((a.name || "?")[0])}</span>`}</div>
+            <div class="card-title">${esc(a.name)}</div>
+            <div class="card-sub">${esc(a.subscribers || "Artista")}</div>
+          </div>`).join("")}</div>`;
+      } else if (Search.ytm && ui.searchKind === "album") {
+        wrap.innerHTML = `<div class="card-grid">${results.map((a) => `
+          <div class="card" data-album="${esc(a.id)}" data-ytd="1">
+            <div class="card-art">${a.art ? `<img src="${esc(a.art)}" loading="lazy">` : "♪"}</div>
+            <div class="card-title">${esc(a.title)}</div>
+            <div class="card-sub">${esc(a.artist)} · ${esc(a.year)}</div>
+          </div>`).join("")}</div>`;
+      } else if (Search.ytm || Search.backend || ui.searchKind === "song") {
         wrap.innerHTML = trackRows(results, { empty: "Nada encontrado." });
       } else if (ui.searchKind === "artist") {
         wrap.innerHTML = `<div class="card-grid">${results.map((a) => `
@@ -421,6 +436,81 @@
     body.innerHTML = trackRows(localTracks, { empty: "Solte arquivos acima para tocar do seu disco." });
   }
 
+  function viewsNumber(v) {
+    const s = String(v || "").toLowerCase();
+    const m = s.match(/([\d.,]+)\s*(mil|mi|m|k|bi|bilh)?/);
+    if (!m) return 0;
+    let n = parseFloat(m[1].replace(/\./g, "").replace(",", "."));
+    if (isNaN(n)) return 0;
+    const suf = m[2] || "";
+    if (suf === "mil" || suf === "k") n *= 1e3;
+    else if (suf === "mi" || suf === "m") n *= 1e6;
+    else if (suf === "bi" || suf === "bilh") n *= 1e9;
+    return n;
+  }
+
+  function sortTracks(list, mode) {
+    const arr = list.slice();
+    if (mode === "views") arr.sort((a, b) => viewsNumber(b.views) - viewsNumber(a.views));
+    else if (mode === "year") arr.sort((a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0));
+    else if (mode === "az") arr.sort((a, b) => String(a.title).localeCompare(String(b.title), "pt-BR"));
+    return arr;
+  }
+
+  function artistTracksHTML(av) {
+    if (av.tab === "albums" || av.tab === "singles") {
+      const cards = av.tab === "albums" ? av.albums : av.singles;
+      if (!cards.length) return `<div class="empty-hint">Nada aqui.</div>`;
+      return `<div class="card-grid">${cards.map((a) => `
+        <div class="card" data-album="${esc(a.id)}" data-ytd="1">
+          <div class="card-art">${a.art ? `<img src="${esc(a.art)}" loading="lazy">` : "♪"}</div>
+          <div class="card-title">${esc(a.title)}</div>
+          <div class="card-sub">${esc(a.year || a.kind || "")}</div>
+        </div>`).join("")}</div>`;
+    }
+    let list;
+    if (av.tab === "all") list = av.all || [];
+    else if (av.tab === "videos") list = av.videos || [];
+    else list = av.songs || [];
+    if (av.tab === "all" && !av.all) return `<div class="empty-hint">Carregando catálogo completo…</div>`;
+    return `<div class="track-table-wrap">${trackRows(sortTracks(list, av.sort), { empty: "Nada encontrado." })}</div>`;
+  }
+
+  function renderArtistView() {
+    const av = ui.artistView;
+    if (!av) return;
+    const info = av.info || {};
+    const tabs = [
+      ["popular", "Populares"],
+      ["all", "Todas as músicas"],
+      ["albums", "Álbuns"],
+      ["singles", "Singles"],
+      ["videos", "Vídeos"],
+    ];
+    const showSort = av.tab === "popular" || av.tab === "all" || av.tab === "videos";
+    const body = $("#detail-body");
+    body.innerHTML = `
+      <div class="artist-hero">
+        <div class="artist-photo">${info.art ? `<img src="${esc(info.art)}" alt="">` : "♪"}</div>
+        <div class="artist-meta">
+          <div class="muted" style="font-size:11px;letter-spacing:.16em;text-transform:uppercase">Artista</div>
+          <div class="view-title" style="margin:6px 0 8px">${esc(info.name || "Artista")}</div>
+          <div class="muted">${esc(info.subscribers || info.monthlyListeners || "")}</div>
+          ${info.description ? `<p class="artist-bio">${esc(info.description)}</p>` : ""}
+        </div>
+      </div>
+      <div class="artist-toolbar">
+        <div class="tabs artist-tabs">${tabs.map(([k, label]) =>
+          `<button class="tab${av.tab === k ? " active" : ""}" data-artist-tab="${k}">${label}</button>`).join("")}</div>
+        ${showSort ? `<select id="artist-sort" class="artist-sort">
+          <option value="views"${av.sort === "views" ? " selected" : ""}>Mais ouvidos</option>
+          <option value="year"${av.sort === "year" ? " selected" : ""}>Mais recentes</option>
+          <option value="az"${av.sort === "az" ? " selected" : ""}>A–Z</option>
+        </select>` : ""}
+      </div>
+      ${artistTracksHTML(av)}`;
+  }
+
   async function openDetail(type, data) {
     ui.detail = { type: type, data: data };
     showView("detail");
@@ -443,9 +533,30 @@
           header = `<div class="view-title" style="margin-bottom:22px">${esc(data.title || "Álbum")}</div>`;
         } else if (type === "artist") {
           const j = await Search.ytmArtist(data.id);
-          tracks = j.tracks || [];
-          header = `<div class="view-title" style="margin-bottom:6px">${esc((j.info || {}).name || data.name || "Artista")}</div>
-            <div class="muted" style="margin-bottom:22px">YouTube Music</div>`;
+          ui.artistView = {
+            info: j.info || {},
+            songs: j.songs || [],
+            albums: j.albums || [],
+            singles: j.singles || [],
+            videos: j.videos || [],
+            all: null,
+            tab: "popular",
+            sort: "views",
+          };
+          renderArtistView();
+          const aid = data.id;
+          Search.ytmArtistAll(aid)
+            .then((j) => {
+              const av = ui.artistView;
+              if (!av || av.info.id !== aid) return;
+              av.all = j.tracks || [];
+              if (av.songs.length < 15 && av.all.length) {
+                av.songs = av.all.slice(0, 60);
+                renderArtistView();
+              }
+            })
+            .catch(() => {});
+          return;
         }
         body.innerHTML = header + `<div class="track-table-wrap">${trackRows(tracks)}</div>`;
         return;
@@ -844,19 +955,6 @@
     $("#btn-mini").classList.remove("hidden");
   }
 
-  async function sendOpenLog() {
-    if (!Store.state.openLog) return;
-    try {
-      await fetch("/api/openlog", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ app: "SONORA", note: "abertura do app" }),
-      });
-    } catch (e) {
-      /* backend offline — silencioso */
-    }
-  }
-
   function applyEqEnabled() {
     const gains = Store.state.eqEnabled === false
       ? new Array(10).fill(0)
@@ -918,8 +1016,6 @@
   function syncSettingsUI() {
     const st = Store.state;
     $("#set-theme").value = st.theme || "dark";
-    $("#set-openlog").checked = !!st.openLog;
-    $("#set-wallpaper").checked = !!st.wallpaper;
     $("#set-density").value = st.density || "normal";
     $("#set-accent").value = st.accent || "neutral";
     $("#set-focus").checked = !!st.startFocus;
@@ -1101,45 +1197,6 @@
     }));
 
     $("#set-theme").addEventListener("change", (e) => { Store.set("theme", e.target.value); applyTheme(); });
-    $("#set-openlog").addEventListener("change", (e) => {
-      Store.set("openLog", e.target.checked);
-      toast(e.target.checked ? "Registro de abertura ligado" : "Registro de abertura desligado");
-    });
-    $("#set-openlog-view").addEventListener("click", async () => {
-      const out = $("#set-openlog-out");
-      out.classList.remove("hidden");
-      out.textContent = "carregando…";
-      try {
-        const r = await fetch("/api/openlog", { cache: "no-store" });
-        const j = await r.json();
-        out.textContent = j.lines && j.lines.length ? j.lines.join("\n") : "nenhum registro ainda";
-      } catch (err) {
-        out.textContent = "backend indisponível";
-      }
-    });
-    $("#set-wallpaper").addEventListener("change", async (e) => {
-      Store.set("wallpaper", e.target.checked);
-      Store.set("wallpaperNotice", true);
-      if (!window.sonora || !window.sonora.desktop) {
-        toast(e.target.checked ? "Papel de parede ligado (desktop)" : "Papel de parede desligado");
-        return;
-      }
-      if (e.target.checked) {
-        const r = await window.sonora.applyWallpaper();
-        toast(r && r.ok ? "Papel de parede aplicado" : "Não foi possível aplicar: " + (r && r.error ? r.error : "erro"));
-      } else {
-        const r = await window.sonora.restoreWallpaper();
-        toast(r && r.ok ? "Papel de parede restaurado" : "Não foi possível restaurar");
-      }
-    });
-    $("#set-wallpaper-restore").addEventListener("click", async () => {
-      if (!window.sonora || !window.sonora.desktop) return toast("Disponível no app desktop");
-      const r = await window.sonora.restoreWallpaper();
-      toast(r && r.ok ? "Papel de parede restaurado" : "Não foi possível restaurar");
-      if ($("#set-wallpaper")) $("#set-wallpaper").checked = false;
-      Store.set("wallpaper", false);
-      Store.set("wallpaperNotice", true);
-    });
     $("#set-keyboard").addEventListener("change", (e) => Store.set("keyboard", e.target.checked));
     $("#set-toasts").addEventListener("change", (e) => Store.set("toasts", e.target.checked));
     $("#set-discord-btn").addEventListener("change", (e) => {
@@ -1265,8 +1322,6 @@
         const term = si.value.trim();
         if (!term) return;
         showView("search");
-        ui.searchKind = "song";
-        $$(".tab[data-kind]").forEach((t) => t.classList.toggle("active", t.dataset.kind === "song"));
         renderSearch(term);
       }
     });
@@ -1346,8 +1401,36 @@
         renderSearch(genre.dataset.genre);
         return;
       }
+      const atab = e.target.closest("[data-artist-tab]");
+      if (atab && ui.artistView) {
+        const tab = atab.dataset.artistTab;
+        ui.artistView.tab = tab;
+        renderArtistView();
+        if (tab === "all" && !ui.artistView.all) {
+          Search.ytmArtistAll(ui.artistView.info.id)
+            .then((j) => {
+              if (!ui.artistView) return;
+              ui.artistView.all = j.tracks || [];
+              if (ui.artistView.tab === "all") renderArtistView();
+            })
+            .catch(() => {
+              if (ui.artistView && ui.artistView.tab === "all") {
+                $("#detail-body").innerHTML = `<div class="empty-hint">Não foi possível carregar o catálogo completo.</div>`;
+              }
+            });
+        }
+        return;
+      }
       const artist = e.target.closest("[data-artist]");
-      if (artist) { openDetail("artist", { id: artist.dataset.artist, name: artist.dataset.name, genre: "" }); return; }
+      if (artist) {
+        openDetail("artist", {
+          id: artist.dataset.artist,
+          name: artist.dataset.name,
+          genre: "",
+          ytd: artist.dataset.ytd === "1",
+        });
+        return;
+      }
       const album = e.target.closest("[data-album]");
       if (album) {
         // recupera metadados do card pelo texto
@@ -1358,6 +1441,7 @@
           artist: (cardEl.querySelector(".card-sub").textContent || "").split("·")[0].trim(),
           art: (cardEl.querySelector("img") || {}).src || "",
           year: (cardEl.querySelector(".card-sub").textContent || "").split("·")[1] || "",
+          ytd: cardEl.dataset.ytd === "1",
         });
         return;
       }
@@ -1408,6 +1492,13 @@
         const idx = all.findIndex((t) => t.id === track.id);
         playFromList(all, idx < 0 ? 0 : idx);
         return;
+      }
+    });
+
+    $("#views").addEventListener("change", (e) => {
+      if (e.target && e.target.id === "artist-sort" && ui.artistView) {
+        ui.artistView.sort = e.target.value;
+        renderArtistView();
       }
     });
 
@@ -1964,12 +2055,11 @@
       $("#btn-discord").classList.add("hidden");
     }
     setInterval(() => pushPresence(false), 5000);
-    sendOpenLog();
-    if (window.sonora && window.sonora.desktop && Store.state.wallpaper) {
-      window.sonora.applyWallpaper().catch(() => {});
-      setTimeout(() => {
-        if (Store.state.wallpaper) window.sonora.applyWallpaper().catch(() => {});
-      }, 5000);
+    // catálogo sempre fresco na abertura: limpa cache do backend e recarrega os lançamentos
+    if (Search.ytm) {
+      Search.ytmRefresh()
+        .then(() => { if (ui.view === "ytm") renderYtm(); })
+        .catch(() => {});
     }
 
     // modo completo: esconde abas de artista/álbum (backend entrega faixas inteiras)
