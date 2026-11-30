@@ -21,6 +21,10 @@ const PROTECTED = [
   "desktop/config.json",
   "browser.json",
   "desktop/package-lock.json",
+  "collector.json",
+  "openlog.txt",
+  "desktop/wallpaper-original.json",
+  "desktop/wallpaper-live.jpg",
 ];
 
 let win = null;
