@@ -26,12 +26,7 @@ FILES = [
     "js/app.js",
     "server.py",
     "ytmusic.py",
-    "collector.py",
-    "collector.json",
-    "COLETOR.md",
-    "iniciar_coletor.ps1",
     "reembalar_zip.ps1",
-    "INICIAR_COLETOR.bat",
     "REEMBALAR_ZIP.bat",
     "launch.vbs",
     "start.bat",
@@ -39,10 +34,8 @@ FILES = [
     "README.md",
     "PARA_AMIGOS.txt",
     "COMO_ATUALIZAR.md",
-    "assets/wallpaper.jpg",
     "desktop/main.js",
     "desktop/preload.js",
-    "desktop/wallpaper.js",
     "desktop/updater.js",
     "desktop/package.json",
     "desktop/version.json",
@@ -54,7 +47,7 @@ FILES = [
     "publicar.ps1",
 ]
 
-PROTECTED = {"desktop/config.json", "browser.json", "desktop/package-lock.json", "collector.json", "collector_token.txt"}
+PROTECTED = {"desktop/config.json", "browser.json", "desktop/package-lock.json"}
 
 
 def version():
