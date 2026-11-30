@@ -10,6 +10,7 @@ import re
 import sys
 import time
 import json
+import datetime
 import threading
 import subprocess
 import urllib.parse
@@ -102,16 +103,22 @@ def thumb(video_id):
 
 
 def _art(artwork):
+    def up(u):
+        return re.sub(r"w\d+-h\d+", "w400-h400", u) if u else ""
     if not artwork:
         return ""
     items = artwork if isinstance(artwork, list) else [artwork]
+    # lista direta de imagens: [{url,width,height}, ...]
+    if items and isinstance(items[0], dict) and items[0].get("url"):
+        ordered = sorted(items, key=lambda x: (x.get("width") or 0), reverse=True)
+        return up(ordered[0]["url"]) if ordered else ""
     for a in items:
         if not isinstance(a, dict):
             continue
         for img in a.get("thumbnails", []):
             u = img.get("url", "")
             if u:
-                return u.replace("w72-h72", "w400-h400").replace("w120-h120", "w400-h400")
+                return up(u)
     return ""
 
 
@@ -151,6 +158,8 @@ def track(item, source="ytm"):
         "source": source,
         "url": "",
         "vid": vid,
+        "views": item.get("views") or "",
+        "year": item.get("year") or "",
     }
 
 
@@ -169,6 +178,172 @@ def _tracks(items, source="ytm"):
 
 def search(q, limit=25):
     return _tracks(client().search(q, limit=max(1, min(50, limit))))
+
+
+def search_artists(q, limit=20):
+    rows = client().search(q, filter="artists", limit=max(1, min(50, limit))) or []
+    out = []
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        bid = r.get("browseId")
+        if not bid:
+            continue
+        out.append({
+            "id": bid,
+            "name": r.get("artist") or r.get("title") or "",
+            "art": _art(r.get("thumbnails") or r.get("thumbnail")),
+            "subscribers": r.get("subscribers") or "",
+            "source": "ytm",
+        })
+    return out
+
+
+def search_albums(q, limit=20):
+    rows = client().search(q, filter="albums", limit=max(1, min(50, limit))) or []
+    out = []
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        bid = r.get("browseId") or r.get("playlistId")
+        if not bid:
+            continue
+        out.append({
+            "id": bid,
+            "title": r.get("title") or "Álbum",
+            "artist": _name(r.get("artists")) or r.get("artist") or "",
+            "art": _art(r.get("thumbnails") or r.get("thumbnail")),
+            "year": r.get("year") or "",
+            "source": "ytm",
+        })
+    return out
+
+
+def _card(item, kind):
+    if not isinstance(item, dict):
+        return None
+    bid = item.get("browseId") or item.get("playlistId")
+    if not bid:
+        return None
+    return {
+        "id": bid,
+        "title": item.get("title") or ("Álbum" if kind == "album" else "Single"),
+        "artist": _name(item.get("artists")) or item.get("artist") or "",
+        "art": _art(item.get("thumbnails") or item.get("thumbnail")),
+        "year": item.get("year") or "",
+        "kind": kind,
+    }
+
+
+def _section_tracks(data, key):
+    sec = data.get(key)
+    if not isinstance(sec, dict):
+        return []
+    return _tracks(sec.get("results"), "ytm_artist")
+
+
+def _section_cards(data, key, kind):
+    sec = data.get(key)
+    if not isinstance(sec, dict):
+        return []
+    out = []
+    for it in (sec.get("results") or []):
+        c = _card(it, kind)
+        if c:
+            out.append(c)
+    return out
+
+
+def artist_detail(artist_id):
+    data = client().get_artist(artist_id) or {}
+    return {
+        "info": {
+            "id": artist_id,
+            "name": data.get("name", ""),
+            "art": _art(data.get("thumbnails") or data.get("thumbnail")),
+            "description": (data.get("description") or "")[:600],
+            "subscribers": data.get("subscribers") or "",
+            "monthlyListeners": data.get("monthlyListeners") or "",
+        },
+        "songs": _section_tracks(data, "songs"),
+        "albums": _section_cards(data, "albums", "album"),
+        "singles": _section_cards(data, "singles", "single"),
+        "videos": _section_tracks(data, "videos"),
+    }
+
+
+_artist_all_cache = {}
+_artist_all_lock = threading.Lock()
+ARTIST_ALL_TTL = 900
+
+
+def artist_all_tracks(artist_id):
+    """Todas as músicas do artista: catálogo principal + faixas dos álbuns/singles."""
+    now = time.time()
+    with _artist_all_lock:
+        hit = _artist_all_cache.get(artist_id)
+        if hit and hit[1] > now:
+            return hit[0]
+    data = client().get_artist(artist_id) or {}
+    out = []
+    seen = set()
+
+    def add(tracks):
+        for t in tracks:
+            if not t or not t.get("vid") or t["vid"] in seen:
+                continue
+            seen.add(t["vid"])
+            out.append(t)
+
+    add(_section_tracks(data, "songs"))
+    cards = _section_cards(data, "albums", "album") + _section_cards(data, "singles", "single")
+    for c in cards[:18]:
+        try:
+            album = client().get_album(c["id"]) or {}
+            add(_tracks(album.get("tracks"), "ytm_artist"))
+        except Exception:
+            continue
+    with _artist_all_lock:
+        _artist_all_cache[artist_id] = (out, now + ARTIST_ALL_TTL)
+    return out
+
+
+def latest_releases(limit=20):
+    """Lançamentos mais recentes do YouTube Music (sempre consulta ao vivo)."""
+    out = []
+    try:
+        exp = client().get_explore() or {}
+    except Exception:
+        exp = {}
+    for it in (exp.get("new_releases") or [])[:14]:
+        pid = it.get("audioPlaylistId") or it.get("playlistId")
+        if pid:
+            out += _playlist_songs(pid, 8)
+        elif isinstance(it, dict) and it.get("videoId"):
+            t = track(it)
+            if t:
+                out.append(t)
+        if len(out) >= limit:
+            break
+    if not out:
+        y = str(datetime.date.today().year)
+        try:
+            out = [t for t in search("lançamentos " + y, 20)]
+        except Exception:
+            out = []
+    # mais novo primeiro (o YTM já devolve nessa ordem; mantém e corta)
+    return out[:limit]
+
+
+def refresh_catalog():
+    """Limpa caches locais para a próxima consulta vir fresca do YouTube."""
+    with _proxy_lock:
+        _proxy_cache.clear()
+    with _thumb_lock:
+        _thumb_cache.clear()
+    with _artist_all_lock:
+        _artist_all_cache.clear()
+    return True
 
 
 def library_songs(limit=200):
@@ -235,9 +410,17 @@ def _playlist_songs(pid, limit=20):
 
 
 def home():
-    """Exploração: home + lançamentos + mood/gêneros — tudo do YouTube Music."""
+    """Exploração: lançamentos recentes + home + humor/gêneros, ao vivo."""
     out = {}
     y = client()
+
+    # lançamentos mais recentes primeiro
+    try:
+        recent = latest_releases(20)
+        if recent:
+            out["Lançamentos recentes"] = recent
+    except Exception:
+        pass
 
     # seções da home (faixas avulsas)
     try:
@@ -402,7 +585,21 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": True, "account": False})
                 return self._json({"account": account_mode()})
             if p.path == "/api/ytm/search":
-                return self._json({"results": search(q.get("q", [""])[0], int(q.get("limit", ["25"])[0]))})
+                kind = (q.get("kind", [""])[0] or "").lower()
+                limit = int(q.get("limit", ["25"])[0])
+                term = q.get("q", [""])[0]
+                if kind == "artist":
+                    return self._json({"results": search_artists(term, limit)})
+                if kind == "album":
+                    return self._json({"results": search_albums(term, limit)})
+                return self._json({"results": search(term, limit)})
+            if p.path == "/api/ytm/refresh":
+                refresh_catalog()
+                try:
+                    latest = latest_releases(20)
+                except Exception:
+                    latest = []
+                return self._json({"ok": True, "latest": latest})
             if p.path == "/api/ytm/library":
                 return self._wrap(library_songs)
             if p.path == "/api/ytm/liked":
@@ -416,8 +613,9 @@ class Handler(BaseHTTPRequestHandler):
             if p.path == "/api/ytm/album":
                 return self._json({"tracks": album_tracks(q.get("id", [""])[0])})
             if p.path == "/api/ytm/artist":
-                aid = q.get("id", [""])[0]
-                return self._json({"info": artist_info(aid), "tracks": artist_tracks(aid)})
+                return self._json(artist_detail(q.get("id", [""])[0]))
+            if p.path == "/api/ytm/artist/tracks":
+                return self._json({"tracks": artist_all_tracks(q.get("id", [""])[0])})
             if p.path == "/api/ytm/home":
                 return self._json({"sections": home()})
             if p.path == "/api/ytm/charts":
