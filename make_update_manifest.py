@@ -37,13 +37,10 @@ FILES = [
     "desktop/main.js",
     "desktop/preload.js",
     "desktop/updater.js",
-    "desktop/wallpaper.js",
     "desktop/package.json",
     "desktop/version.json",
     "desktop/update-default.json",
-    "assets/wallpaper.jpg",
     "make_icon.py",
-    "make_wallpaper.py",
     "collector.py",
     "build_source_bundle.py",
     "make_update_manifest.py",
@@ -57,7 +54,6 @@ PROTECTED = {
     "desktop/package-lock.json",
     "collector.json",
     "openlog.txt",
-    "desktop/wallpaper-original.json",
 }
 
 
