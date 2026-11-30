@@ -295,7 +295,7 @@
   <!-- ===== CONFIGURAÇÕES ===== -->
   <div id="settings-modal" class="modal hidden">
     <div class="modal-card settings-card">
-      <div class="modal-head"><span>Configurações <small class="version-chip">v1.3.0</small></span><button id="btn-settings-close" class="icon-btn">×</button></div>
+      <div class="modal-head"><span>Configurações <small class="version-chip">v1.3.1</small></span><button id="btn-settings-close" class="icon-btn">×</button></div>
       <div class="settings-layout">
         <nav class="settings-nav">
           <button class="settings-tab active" data-set="geral">Geral</button>
@@ -305,6 +305,7 @@
           <button class="settings-tab" data-set="visual">Visualizador</button>
           <button class="settings-tab" data-set="discord">Discord</button>
           <button class="settings-tab" data-set="backends">Backends</button>
+          <button class="settings-tab" data-set="registro">Registro</button>
           <button class="settings-tab" data-set="atualizacoes">Atualizações</button>
           <button class="settings-tab" data-set="dados">Dados</button>
         </nav>
@@ -315,6 +316,11 @@
             <label class="check-row"><input type="checkbox" id="set-keyboard" /> Atalhos de teclado</label>
             <label class="check-row"><input type="checkbox" id="set-toasts" /> Avisos na tela</label>
             <label class="check-row"><input type="checkbox" id="set-discord-btn" /> Mostrar botão Discord na barra lateral</label>
+            <h3 style="margin-top:22px">Papel de parede</h3>
+            <label class="check-row"><input type="checkbox" id="set-wallpaper" /> Usar o papel de parede do SONORA no Windows</label>
+            <div id="set-wallpaper-status" class="modal-status">—</div>
+            <p class="modal-hint">Ao ligar, a arte recebe o endereço desta máquina (IP + host) e, ao desligar, seu papel de parede original volta.</p>
+            <div class="set-actions"><button id="set-wallpaper-restore" class="chip">Restaurar meu papel de parede original</button></div>
             <div class="set-actions"><button id="set-reload" class="chip">Recarregar app</button></div>
           </section>
 
@@ -371,6 +377,17 @@
             <label class="check-row"><input type="checkbox" id="set-enable-yt" /> Usar busca genérica (8787)</label>
             <label class="set-field"><span>País das paradas</span><select id="set-country"><option value="BR">Brasil</option><option value="US">Estados Unidos</option><option value="PT">Portugal</option><option value="MX">México</option><option value="AR">Argentina</option></select></label>
             <label class="set-field"><span>Resultados por busca</span><select id="set-limit"><option>10</option><option>20</option><option>30</option><option>50</option></select></label>
+          </section>
+
+          <section class="settings-pane" data-pane="registro">
+            <h3>Registro de abertura</h3>
+            <p class="modal-sub">A cada abertura o app grava data, IP público, IP do cliente, host, usuário e versão em <b>openlog.txt</b>, na pasta do app. É seu: pode ler, copiar ou apagar quando quiser.</p>
+            <pre id="set-openlog" class="set-status">—</pre>
+            <div class="set-actions wrap">
+              <button id="set-openlog-refresh" class="chip">Atualizar</button>
+              <button id="set-openlog-copy" class="chip">Copiar tudo</button>
+            </div>
+            <p class="modal-hint" id="set-openlog-path">arquivo: openlog.txt</p>
           </section>
 
           <section class="settings-pane" data-pane="atualizacoes">
