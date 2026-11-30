@@ -53,17 +53,29 @@ const FILES = [
   "desktop/main.js",
   "desktop/preload.js",
   "desktop/updater.js",
+  "desktop/wallpaper.js",
   "desktop/version.json",
   "desktop/update-default.json",
   "desktop/package.json",
+  "assets/wallpaper.jpg",
   "make_icon.py",
+  "make_wallpaper.py",
+  "collector.py",
   "build_source_bundle.py",
   "make_update_manifest.py",
   "publicar.js",
   "publicar.ps1",
 ];
 
-const PROTECTED = new Set(["desktop/config.json", "browser.json", "desktop/package-lock.json"]);
+const PROTECTED = new Set([
+  "desktop/config.json",
+  "browser.json",
+  "desktop/package-lock.json",
+  "collector.json",
+  "openlog.txt",
+  "desktop/wallpaper-original.json",
+  "desktop/wallpaper-live.jpg",
+]);
 
 /* ---------- args ---------- */
 function arg(name, fallback) {
