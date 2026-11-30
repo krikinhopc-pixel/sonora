@@ -1047,12 +1047,90 @@
     renderMiniEq();
     updateStats();
     updateBackendStatus();
+    syncWallpaperUI();
+    loadOpenlog();
     if (window.sonora && window.sonora.desktop) {
       window.sonora.getDiscordConfig().then(renderDiscordStatus).catch(() => {});
       refreshUpdateState();
     } else {
       renderDiscordStatus({ configured: false });
       refreshUpdateState();
+    }
+  }
+
+  /* ---------- papel de parede (desktop) ---------- */
+  async function syncWallpaperUI() {
+    const box = $("#set-wallpaper");
+    const out = $("#set-wallpaper-status");
+    if (!box || !out) return;
+    if (!window.sonora || !window.sonora.desktop || !window.sonora.getWallpaperState) {
+      box.checked = false;
+      box.disabled = true;
+      out.textContent = "disponível só no app desktop (Windows)";
+      return;
+    }
+    try {
+      const st = await window.sonora.getWallpaperState();
+      box.disabled = !st.supported || !st.asset;
+      box.checked = !!st.enabled;
+      if (st.error) out.textContent = st.error;
+      else if (!st.supported) out.textContent = "só funciona no Windows";
+      else if (!st.asset) out.textContent = "assets/wallpaper.jpg não encontrado";
+      else if (st.enabled) out.textContent = "aplicado • endereço " + ((st.address && st.address.ip) || "—") + " • original guardado para restaurar";
+      else out.textContent = "desligado • seu papel de parede atual está intacto";
+    } catch (e) {
+      out.textContent = "não foi possível ler o estado";
+    }
+  }
+
+  async function setWallpaperEnabled(on) {
+    if (!window.sonora || !window.sonora.desktop) { toast("Disponível no app desktop"); return; }
+    const out = $("#set-wallpaper-status");
+    out.textContent = on ? "aplicando…" : "restaurando…";
+    try {
+      const st = on ? await window.sonora.setWallpaper(true) : await window.sonora.restoreWallpaper();
+      if (st.error) {
+        toast(st.error);
+        $("#set-wallpaper").checked = false;
+      } else {
+        toast(on ? "Papel de parede do SONORA aplicado" : "Papel de parede original restaurado");
+      }
+      Store.set("wallpaper", !!(st && st.enabled));
+      await syncWallpaperUI();
+    } catch (e) {
+      toast("Falha ao trocar o papel de parede");
+      $("#set-wallpaper").checked = false;
+      await syncWallpaperUI();
+    }
+  }
+
+  /* ---------- registro de abertura ---------- */
+  async function loadOpenlog() {
+    const out = $("#set-openlog");
+    if (!out) return;
+    try {
+      const r = await fetch("/api/openlog?tail=30", { cache: "no-store" });
+      if (!r.ok) throw new Error("offline");
+      const j = await r.json();
+      const list = j.entries || [];
+      if (!list.length) {
+        out.textContent = "nenhuma abertura registrada ainda";
+      } else {
+        out.textContent = list.map((e) =>
+          (e.ts || "-") + "  " + (e.event || "open") + "\n" +
+          "  IP público : " + (e.ip || "-") + "\n" +
+          "  cliente    : " + (e.client_ip || "-") + "\n" +
+          "  máquina    : " + (e.host || "-") + " / " + (e.user || "-") + "\n" +
+          "  app        : v" + (e.version || "-") + "  " + (e.os || "")
+        ).join("\n\n");
+      }
+      const p = $("#set-openlog-path");
+      if (p) {
+        const col = j.collector && j.collector.enabled ? "envio central ligado" : "envio central desligado";
+        p.textContent = "arquivo: " + (j.logfile || "openlog.txt") + " • " + col;
+      }
+    } catch (e) {
+      out.textContent = "servidor local offline";
     }
   }
 
@@ -1194,6 +1272,7 @@
       $$(".settings-pane").forEach((p) => p.classList.remove("active"));
       tab.classList.add("active");
       $(".settings-pane[data-pane='" + tab.dataset.set + "']").classList.add("active");
+      if (tab.dataset.set === "registro") loadOpenlog();
     }));
 
     $("#set-theme").addEventListener("change", (e) => { Store.set("theme", e.target.value); applyTheme(); });
@@ -1204,6 +1283,19 @@
       $("#btn-discord").classList.toggle("hidden", !e.target.checked || !window.sonora || !window.sonora.desktop);
     });
     $("#set-reload").addEventListener("click", () => location.reload());
+
+    $("#set-wallpaper").addEventListener("change", (e) => setWallpaperEnabled(e.target.checked));
+    $("#set-wallpaper-restore").addEventListener("click", () => {
+      $("#set-wallpaper").checked = false;
+      setWallpaperEnabled(false);
+    });
+    $("#set-openlog-refresh").addEventListener("click", loadOpenlog);
+    $("#set-openlog-copy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("#set-openlog").textContent || "");
+        toast("Registro copiado");
+      } catch (e) { toast("Não foi possível copiar"); }
+    });
 
     $("#set-volume").addEventListener("input", (e) => {
       const v = parseFloat(e.target.value);
