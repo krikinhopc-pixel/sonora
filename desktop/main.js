@@ -10,7 +10,6 @@ const fs = require("fs");
 const path = require("path");
 const RPC = require("discord-rpc");
 const updater = require("./updater");
-const wallpaper = require("./wallpaper");
 
 app.setName("SONORA");
 
@@ -266,30 +265,6 @@ ipcMain.handle("set-discord-client-id", (e, id) => {
 
 ipcMain.on("discord-presence", (e, p) => publish(p, false));
 
-/* ---------- papel de parede ---------- */
-ipcMain.handle("get-wallpaper-state", () => wallpaper.getState());
-
-ipcMain.handle("set-wallpaper", async (e, enabled) => {
-  try {
-    const st = await wallpaper.set(!!enabled);
-    writeConfig({ wallpaper: !!enabled });
-    return st;
-  } catch (err) {
-    writeConfig({ wallpaper: false });
-    return Object.assign(wallpaper.getState(), { error: err.message });
-  }
-});
-
-ipcMain.handle("restore-wallpaper", async () => {
-  try {
-    const st = await wallpaper.disable();
-    writeConfig({ wallpaper: false });
-    return st;
-  } catch (err) {
-    return Object.assign(wallpaper.getState(), { error: err.message });
-  }
-});
-
 /* ---------- ciclo de vida ---------- */
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -307,9 +282,6 @@ if (!gotLock) {
     ensureBackends(() => {
       createWindow();
       connectRpc(readConfig().clientId);
-      if (readConfig().wallpaper !== false) {
-        wallpaper.enable().catch((e) => console.error("[sonora] wallpaper:", e.message));
-      }
       updater.autoCheck(9000);
     });
   });
@@ -317,7 +289,6 @@ if (!gotLock) {
   app.on("before-quit", () => {
     children.forEach((c) => { try { c.kill(); } catch (e) {} });
     if (rpc) { try { rpc.destroy(); } catch (e) {} }
-    try { wallpaper.restoreOnQuit(); } catch (e) {}
   });
 
   app.on("window-all-closed", () => {
