@@ -74,7 +74,6 @@ const PROTECTED = new Set([
   "collector.json",
   "openlog.txt",
   "desktop/wallpaper-original.json",
-  "desktop/wallpaper-live.jpg",
 ]);
 
 /* ---------- args ---------- */
