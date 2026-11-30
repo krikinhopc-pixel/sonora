@@ -1076,7 +1076,7 @@
       if (st.error) out.textContent = st.error;
       else if (!st.supported) out.textContent = "só funciona no Windows";
       else if (!st.asset) out.textContent = "assets/wallpaper.jpg não encontrado";
-      else if (st.enabled) out.textContent = "aplicado • endereço " + ((st.address && st.address.ip) || "—") + " • original guardado para restaurar";
+      else if (st.enabled) out.textContent = "aplicado • seu papel de parede original guardado para restaurar";
       else out.textContent = "desligado • seu papel de parede atual está intacto";
     } catch (e) {
       out.textContent = "não foi possível ler o estado";
