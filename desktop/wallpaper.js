@@ -4,23 +4,18 @@
    devolve o original quando o usuário desligar a opção.
 
    - Guarda o caminho original em desktop/wallpaper-original.json
-   - Aplica via SystemParametersInfoW(SPI_SETDESKWALLPAPER, 20)
-   - Funciona em Windows 10/11, sem dependência nativa
+   - Aplica via SystemParametersInfo(SPI_SETDESKWALLPAPER, 20)
+   - Sem texto, sem IP, sem nada por cima: só a arte
    ============================================================ */
 "use strict";
 
 const fs = require("fs");
 const path = require("path");
-const os = require("os");
 const { execFile } = require("child_process");
 
 const ROOT = path.join(__dirname, "..");
 const ASSET = path.join(ROOT, "assets", "wallpaper.jpg");
-const LIVE = path.join(__dirname, "wallpaper-live.jpg");
 const STATE = path.join(__dirname, "wallpaper-original.json");
-const OPENLOG = path.join(ROOT, "openlog.txt");
-
-/* ---------- helpers ---------- */
 
 function assetExists() {
   try {
@@ -91,80 +86,7 @@ $sb = New-Object System.Text.StringBuilder 1024
 Write-Output $sb.ToString()
 `;
 
-/* ---------- endereço da máquina ---------- */
-
-function localAddress() {
-  const ifaces = os.networkInterfaces();
-  for (const name of Object.keys(ifaces)) {
-    for (const it of ifaces[name] || []) {
-      if (it.family === "IPv4" && !it.internal) return it.address;
-    }
-  }
-  return "127.0.0.1";
-}
-
-function readAddress() {
-  let pub = "";
-  let host = "";
-  let user = "";
-  try {
-    const raw = fs.readFileSync(OPENLOG, "utf8").trim().split(/\r?\n/);
-    const last = JSON.parse(raw[raw.length - 1]);
-    pub = String(last.ip || "");
-    host = String(last.host || "");
-    user = String(last.user || "");
-  } catch (e) { /* sem registro ainda */ }
-  const ip = pub || localAddress();
-  const h = host || os.hostname();
-  const u = user || os.userInfo().username || "";
-  return { ip, host: h, user: u, label: (u ? u + "@" : "") + h };
-}
-
-function sanitize(s) {
-  return String(s || "").replace(/[^0-9A-Za-z ._@:\-\/]/g, "").slice(0, 96);
-}
-
-/* ---------- composição com o endereço ---------- */
-
-function renderLive() {
-  if (!assetExists()) throw new Error("assets/wallpaper.jpg não existe");
-  const a = readAddress();
-  const when = new Date().toLocaleString("pt-BR");
-  const line1 = sanitize(a.ip);
-  const line2 = sanitize(a.label);
-  const line3 = sanitize(when);
-
-  const script = `
-Add-Type -AssemblyName System.Drawing
-$src = [System.Drawing.Image]::FromFile('${ASSET.replace(/'/g, "''")}')
-$w = $src.Width; $h = $src.Height
-$bmp = New-Object System.Drawing.Bitmap($w, $h)
-$g = [System.Drawing.Graphics]::FromImage($bmp)
-$g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-$g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-$g.DrawImage($src, 0, 0, $w, $h)
-$fam = New-Object System.Drawing.FontFamily('Segoe UI')
-$f1 = New-Object System.Drawing.Font($fam, 30, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-$f2 = New-Object System.Drawing.Font($fam, 18, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-$f3 = New-Object System.Drawing.Font($fam, 15, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-$b1 = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(205, 232, 226, 255))
-$b2 = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(135, 160, 200, 235))
-$b3 = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(95, 150, 170, 200))
-$g.DrawString('${line1}', $f1, $b1, 138, $h - 96)
-$g.DrawString('${line2}', $f2, $b2, 140, $h - 58)
-$g.DrawString('${line3}', $f3, $b3, 141, $h - 34)
-$bmp.Save('${LIVE.replace(/'/g, "''")}', [System.Drawing.Imaging.ImageFormat]::Jpeg)
-$g.Dispose(); $bmp.Dispose(); $src.Dispose()
-Write-Output 'OK'
-`;
-
-  return ps(script).then((res) => {
-    if (res !== "OK") throw new Error("falha ao montar o wallpaper");
-    return LIVE;
-  });
-}
-
-
+/* ---------- API ---------- */
 
 async function currentWallpaper() {
   try {
@@ -185,23 +107,22 @@ async function applyWallpaper(file) {
 async function enable() {
   if (!assetExists()) throw new Error("assets/wallpaper.jpg não existe");
   const st = readState();
-  if (!st.original || st.original === ASSET || st.original === LIVE) {
+  if (!st.original || st.original === ASSET) {
     const cur = await currentWallpaper();
     writeState({ original: cur || "", applied: "", at: new Date().toISOString() });
   }
-  const file = await renderLive();
-  await applyWallpaper(file);
+  await applyWallpaper(ASSET);
   const st2 = readState();
-  st2.applied = file;
+  st2.applied = ASSET;
   st2.enabled = true;
-  st2.address = readAddress();
+  delete st2.address;
   writeState(st2);
   return getState();
 }
 
 async function disable() {
   const st = readState();
-  if (st.original && st.original !== ASSET && st.original !== LIVE) {
+  if (st.original && st.original !== ASSET) {
     try {
       await applyWallpaper(st.original);
     } catch (e) {
@@ -220,11 +141,9 @@ function getState() {
     supported: process.platform === "win32",
     asset: assetExists(),
     assetPath: ASSET,
-    livePath: LIVE,
     enabled: !!st.enabled,
     original: st.original || "",
     applied: st.applied || "",
-    address: st.address || readAddress(),
   };
 }
 
@@ -244,4 +163,4 @@ async function restoreOnQuit() {
   writeState(st);
 }
 
-module.exports = { getState, set, enable, disable, currentWallpaper, renderLive, readAddress, restoreOnQuit };
+module.exports = { getState, set, enable, disable, currentWallpaper, restoreOnQuit };
