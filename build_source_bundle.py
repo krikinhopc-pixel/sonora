@@ -14,18 +14,12 @@ FILES = [
     ("js/app.js", "javascript"),
     ("server.py", "python"),
     ("ytmusic.py", "python"),
-    ("collector.py", "python"),
-    ("collector.json", "json"),
-    ("COLETOR.md", "markdown"),
-    ("iniciar_coletor.ps1", "powershell"),
     ("reembalar_zip.ps1", "powershell"),
-    ("INICIAR_COLETOR.bat", "bat"),
     ("REEMBALAR_ZIP.bat", "bat"),
     ("make_icon.py", "python"),
     ("desktop/package.json", "json"),
     ("desktop/main.js", "javascript"),
     ("desktop/preload.js", "javascript"),
-    ("desktop/wallpaper.js", "javascript"),
     ("desktop/updater.js", "javascript"),
     ("desktop/version.json", "json"),
     ("desktop/update-default.json", "json"),
@@ -59,19 +53,13 @@ music-app/
 |   +-- engine.js     Web Audio: EQ 10 bandas + analyser
 |   +-- app.js        views, player, login, Discord presence
 +-- server.py         estaticos + API 8787
-+-- ytmusic.py        YouTube Music 8788
-+-- collector.py      coletor central (roda no seu PC, porta 8791)
-+-- collector.json    URL/token do coletor (protegido na atualização)
-+-- COLETOR.md        como expor o coletor e receber de outros PCs
-+-- INICIAR_COLETOR.bat / REEMBALAR_ZIP.bat  ativacao em 2 cliques
-+-- assets/
-|   +-- wallpaper.jpg  foto usada como papel de parede (binario, fora deste MD)
++-- ytmusic.py        YouTube Music 8788 (busca, artista completo, lançamentos)
++-- REEMBALAR_ZIP.bat / reembalar_zip.ps1  recompila o pacote em 2 cliques
 +-- make_icon.py      gera icon.png / icon.ico
 +-- desktop/
 |   +-- package.json
 |   +-- main.js       Electron + Discord RPC + backends
 |   +-- preload.js    ponte IPC segura
-|   +-- wallpaper.js  papel de parede + restauracao
 |   +-- updater.js    atualização automática (SHA-256 + relaunch)
 |   +-- version.json  versão local
 |   +-- node_modules/ (gerado por npm install)
