@@ -20,7 +20,6 @@ import urllib.error
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-OPENLOG = os.path.join(BASE, "openlog.txt")  # telemetria explícita de abertura
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
       "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
@@ -34,57 +33,6 @@ except Exception:
 _resolve_cache = {}
 _resolve_lock = threading.Lock()
 RESOLVE_TTL = 3300  # ~55 min
-
-_openlog_lock = threading.Lock()
-COLLECTOR_CFG = os.path.join(BASE, "collector.json")
-
-
-def collector_config():
-    """Config do coletor central (url + token opcional)."""
-    try:
-        with open(COLLECTOR_CFG, encoding="utf-8-sig") as fh:
-            cfg = json.load(fh)
-        return cfg if isinstance(cfg, dict) else {}
-    except Exception:
-        return {}
-
-
-def forward_open(ip, note=""):
-    """Encaminha a abertura ao coletor central, se houver URL configurada."""
-    cfg = collector_config()
-    url = str(cfg.get("url") or "").strip()
-    if not url:
-        return
-    payload = json.dumps({
-        "app": "SONORA",
-        "note": note,
-        "clientIp": ip,
-        "ts": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-    }).encode("utf-8")
-    headers = {"Content-Type": "application/json"}
-    token = str(cfg.get("token") or "").strip()
-    if token:
-        headers["X-Sonora-Token"] = token
-
-    def _send():
-        try:
-            req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
-            urllib.request.urlopen(req, timeout=8).close()
-        except Exception:
-            pass
-
-    threading.Thread(target=_send, daemon=True).start()
-
-
-def record_open(ip, note=""):
-    """Grava IP + horário de abertura em openlog.txt (usado só com aceite no app)."""
-    stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    clean = re.sub(r"[\r\n]+", " ", str(note or ""))[:160]
-    line = "%s | ip=%s | %s\n" % (stamp, str(ip or "?")[:80], clean)
-    with _openlog_lock:
-        with open(OPENLOG, "a", encoding="utf-8") as fh:
-            fh.write(line)
-    return line
 
 
 def _ydl_opts(**extra):
@@ -162,27 +110,6 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass  # silencioso
 
-    # ---------- POST ----------
-    def do_POST(self):
-        parsed = urllib.parse.urlparse(self.path)
-        if parsed.path != "/api/openlog":
-            return self._json({"error": "not found"}, 404)
-        length = int(self.headers.get("Content-Length") or 0)
-        raw = self.rfile.read(length) if length else b""
-        try:
-            data = json.loads(raw.decode("utf-8") or "{}")
-        except Exception:
-            data = {}
-        ip = self.client_address[0] if self.client_address else "?"
-        fwd = self.headers.get("X-Forwarded-For")
-        if fwd:
-            ip = fwd.split(",")[0].strip()
-        note = data.get("note") or data.get("app") or "SONORA"
-        record_open(ip, note)
-        forward_open(ip, note)
-        remote = bool(str(collector_config().get("url") or "").strip())
-        return self._json({"ok": True, "log": "openlog.txt", "remote": remote})
-
     # ---------- GET ----------
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -192,8 +119,6 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/health":
                 return self._json({"ok": True, "ytdlp": HAVE_YT})
-            if path == "/api/openlog":
-                return self._api_openlog()
             if path == "/api/search":
                 return self._api_search(qs)
             if path == "/api/stream":
@@ -208,14 +133,6 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
     # ---------- endpoints ----------
-    def _api_openlog(self):
-        try:
-            with open(OPENLOG, encoding="utf-8") as fh:
-                lines = fh.read().splitlines()[-100:]
-        except OSError:
-            lines = []
-        return self._json({"ok": True, "log": "openlog.txt", "lines": lines})
-
     def _api_search(self, qs):
         if not HAVE_YT:
             return self._json({"error": "yt-dlp não instalado. Rode: pip install yt-dlp"}, 503)
@@ -299,8 +216,6 @@ class Handler(BaseHTTPRequestHandler):
         # impede path traversal
         rel = os.path.normpath(path.lstrip("/")).replace("\\", "/")
         if rel.startswith("..") or rel.startswith("/"):
-            return self._json({"error": "forbidden"}, 403)
-        if rel.lower() == "openlog.txt":
             return self._json({"error": "forbidden"}, 403)
         full = os.path.join(BASE, rel)
         if not os.path.isfile(full):
