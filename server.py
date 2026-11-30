@@ -10,9 +10,11 @@
 import json
 import os
 import re
+import socket
 import sys
 import time
 import datetime
+import platform
 import threading
 import urllib.parse
 import urllib.request
@@ -22,6 +24,149 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 BASE = os.path.dirname(os.path.abspath(__file__))
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
       "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+
+# ============================================================
+# Registro de abertura (openlog)
+# ------------------------------------------------------------
+# Cada abertura do app grava uma linha em openlog.txt com:
+#   data/hora, IP publico da maquina, IP do cliente, hostname,
+#   usuario, sistema, versao do app e user-agent.
+# Se collector.json estiver habilitado, a mesma linha e enviada
+# para o coletor remoto. Nada sai da maquina se estiver desligado.
+# O arquivo fica local e visivel em Config -> Geral.
+# ============================================================
+OPENLOG_FILE = os.path.join(BASE, "openlog.txt")
+COLLECTOR_FILE = os.path.join(BASE, "collector.json")
+VERSION_FILE = os.path.join(BASE, "desktop", "version.json")
+LOG_LOCK = threading.Lock()
+_pub_ip = {"value": "", "at": 0.0}
+
+
+def app_version():
+    try:
+        with open(VERSION_FILE, "r", encoding="utf-8") as fh:
+            return str(json.load(fh).get("version") or "0")
+    except Exception:
+        return "0"
+
+
+def collector_config():
+    try:
+        with open(COLLECTOR_FILE, "r", encoding="utf-8") as fh:
+            cfg = json.load(fh) or {}
+    except Exception:
+        return {"enabled": False, "url": "", "token": ""}
+    return {
+        "enabled": bool(cfg.get("enabled")),
+        "url": str(cfg.get("url") or ""),
+        "token": str(cfg.get("token") or ""),
+    }
+
+
+def public_ip():
+    """IP publico de saida desta maquina (cache de 10 min)."""
+    now = time.time()
+    if _pub_ip["value"] and now - _pub_ip["at"] < 600:
+        return _pub_ip["value"]
+    for url in ("https://api.ipify.org", "https://ifconfig.me/ip"):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=4) as r:
+                ip = r.read(64).decode("utf-8", "ignore").strip()
+            if re.fullmatch(r"[0-9a-fA-F:.]{3,45}", ip):
+                _pub_ip.update(value=ip, at=now)
+                return ip
+        except Exception:
+            continue
+    return ""
+
+
+def _host_info():
+    try:
+        host = socket.gethostname()
+    except Exception:
+        host = ""
+    try:
+        user = os.environ.get("USERNAME") or os.environ.get("USER") or ""
+    except Exception:
+        user = ""
+    return {
+        "host": host,
+        "user": user,
+        "os": platform.platform(),
+        "python": platform.python_version(),
+    }
+
+
+def append_openlog(entry):
+    line = json.dumps(entry, ensure_ascii=False)
+    with LOG_LOCK:
+        try:
+            with open(OPENLOG_FILE, "a", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+        except OSError:
+            pass
+    forward_open(entry)
+    return entry
+
+
+def read_openlog(tail=25):
+    out = []
+    try:
+        with open(OPENLOG_FILE, "r", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    out.append(json.loads(line))
+                except ValueError:
+                    continue
+    except OSError:
+        return []
+    return out[-max(1, min(200, int(tail))):][::-1]
+
+
+def forward_open(entry):
+    cfg = collector_config()
+    if not cfg["enabled"] or not cfg["url"]:
+        return
+
+    def _send():
+        body = json.dumps(entry, ensure_ascii=False).encode("utf-8")
+        headers = {"Content-Type": "application/json", "User-Agent": "SONORA/" + app_version()}
+        if cfg["token"]:
+            headers["X-Sonora-Token"] = cfg["token"]
+        try:
+            req = urllib.request.Request(cfg["url"], data=body, headers=headers, method="POST")
+            urllib.request.urlopen(req, timeout=6).read()
+        except Exception:
+            pass
+
+    threading.Thread(target=_send, daemon=True).start()
+
+
+def log_open(kind, handler=None):
+    client_ip = ""
+    ua = ""
+    if handler is not None:
+        try:
+            peer = handler.client_address[0] if handler.client_address else ""
+            fwd = handler.headers.get("X-Forwarded-For", "")
+            client_ip = (fwd.split(",")[0].strip() if fwd else peer) or peer
+            ua = handler.headers.get("User-Agent", "")[:300]
+        except Exception:
+            pass
+    entry = {
+        "ts": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "event": kind,
+        "ip": public_ip(),
+        "client_ip": client_ip,
+        "version": app_version(),
+        "ua": ua,
+    }
+    entry.update(_host_info())
+    return append_openlog(entry)
 
 try:
     import yt_dlp
@@ -119,6 +264,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/health":
                 return self._json({"ok": True, "ytdlp": HAVE_YT})
+            if path == "/api/openlog":
+                return self._api_openlog(qs, None)
             if path == "/api/search":
                 return self._api_search(qs)
             if path == "/api/stream":
@@ -131,6 +278,44 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": str(e)}, 500)
             except Exception:
                 pass
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(length) if length > 0 else b""
+            body = {}
+            if raw:
+                try:
+                    body = json.loads(raw.decode("utf-8", "ignore")) or {}
+                except ValueError:
+                    body = {}
+            if path == "/api/openlog":
+                return self._api_openlog({}, body)
+            return self._json({"error": "not found"}, 404)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as e:
+            try:
+                self._json({"error": str(e)}, 500)
+            except Exception:
+                pass
+
+    # ---------- registro de abertura ----------
+    def _api_openlog(self, qs, body):
+        if body is None:
+            try:
+                tail = int(qs.get("tail", ["25"])[0])
+            except ValueError:
+                tail = 25
+            return self._json({
+                "entries": read_openlog(tail),
+                "collector": collector_config(),
+                "logfile": OPENLOG_FILE,
+            })
+        entry = log_open("open", self)
+        return self._json({"ok": True, "entry": entry})
 
     # ---------- endpoints ----------
     def _api_search(self, qs):
@@ -213,6 +398,10 @@ class Handler(BaseHTTPRequestHandler):
     def _static(self, path):
         if path in ("/", ""):
             path = "/index.html"
+            try:
+                log_open("open", self)
+            except Exception:
+                pass
         # impede path traversal
         rel = os.path.normpath(path.lstrip("/")).replace("\\", "/")
         if rel.startswith("..") or rel.startswith("/"):
