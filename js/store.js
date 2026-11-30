@@ -49,6 +49,7 @@
     toasts: true,
     chartCountry: "BR",
     resultLimit: 30,
+    wallpaper: true,
 
     // discord
     discordShowTime: true,
