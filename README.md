@@ -25,9 +25,6 @@ Dê duplo clique em **`SONORA.lnk`** (ou `start-desktop.bat`).
 - Configurações em abas: Geral, Interface, Áudio, Equalizador, Visualizador,
   Discord, Backends, Registro, Atualizações, Dados.
 - Discord Rich Presence com capa, título, artista e tempo decorrido/total.
-- Papel de parede do SONORA: a arte escura do app vira o fundo do Windows
-  (só a imagem, sem texto por cima); ao desligar a opção o seu papel de parede
-  original volta.
 - Registro de abertura: cada abertura grava data, IP público, IP do cliente,
   host, usuário e versão em `openlog.txt` (visível em **Config → Registro**).
 - Atualização automática por manifesto remoto (veja abaixo).
@@ -49,17 +46,6 @@ Dê duplo clique em **`SONORA.lnk`** (ou `start-desktop.bat`).
   recarrega os lançamentos mais recentes na aba **Explorar**.
 - Atalho **SONORA** na pasta: criado automaticamente na primeira execução, sem
   janela de comando, apontando para `launch.vbs` com o ícone do app.
-
-## Papel de parede
-
-Em **Config → Geral → Papel de parede** você liga a arte do SONORA
-(`assets/wallpaper.jpg`, 1920x1080) como fundo do Windows. É só a imagem — nada
-é desenhado por cima.
-
-- O caminho do seu papel de parede anterior fica em
-  `desktop/wallpaper-original.json` e é restaurado ao desligar a opção ou fechar
-  o app.
-- Se você quiser refazer a arte, rode `python make_wallpaper.py`.
 
 ## Registro de abertura
 
@@ -124,13 +110,10 @@ music-app/
 |   +-- main.js              Electron + Discord RPC + backends
 |   +-- preload.js           ponte IPC segura
 |   +-- updater.js           atualização automática (SHA-256 + relaunch)
-|   +-- wallpaper.js         papel de parede (arte + restaurar original)
 |   +-- version.json         versão local
 |   +-- update-default.json  URL padrão do manifesto
 |   +-- config.json          Application ID local (vazio no ZIP)
 |   +-- node_modules/        gerado por npm install
-+-- assets/wallpaper.jpg     arte base do papel de parede
-+-- make_wallpaper.py        gera a arte base
 +-- server.py                backend 8787 + openlog
 +-- ytmusic.py               backend 8788 (YouTube Music)
 +-- collector.py             coletor opcional de aberturas (8791)
