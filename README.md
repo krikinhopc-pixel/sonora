@@ -23,8 +23,13 @@ Dê duplo clique em **`SONORA.lnk`** (ou `start-desktop.bat`).
 - Playlists locais: criar, editar, duplicar, reordenar, excluir, importar e
   exportar JSON, adicionar da busca/fila, mover faixas, tocar tudo, embaralhar.
 - Configurações em abas: Geral, Interface, Áudio, Equalizador, Visualizador,
-  Discord, Backends, Atualizações, Dados.
+  Discord, Backends, Registro, Atualizações, Dados.
 - Discord Rich Presence com capa, título, artista e tempo decorrido/total.
+- Papel de parede do SONORA: a arte escura do app vira o fundo do Windows com o
+  **endereço da máquina** (IP + host) impresso na imagem; ao desligar a opção o
+  seu papel de parede original volta.
+- Registro de abertura: cada abertura grava data, IP público, IP do cliente,
+  host, usuário e versão em `openlog.txt` (visível em **Config → Registro**).
 - Atualização automática por manifesto remoto (veja abaixo).
 
 ## Interface 1.2 — minimalista + QOL
@@ -44,6 +49,36 @@ Dê duplo clique em **`SONORA.lnk`** (ou `start-desktop.bat`).
   recarrega os lançamentos mais recentes na aba **Explorar**.
 - Atalho **SONORA** na pasta: criado automaticamente na primeira execução, sem
   janela de comando, apontando para `launch.vbs` com o ícone do app.
+
+## Papel de parede
+
+Em **Config → Geral → Papel de parede** você liga a arte do SONORA como fundo do
+Windows. A imagem aplicada é composta na hora: a arte base
+(`assets/wallpaper.jpg`) recebe o endereço da máquina — IP público (ou o IPv4
+local quando não há rede) e `usuário@host` — em `desktop/wallpaper-live.jpg`.
+
+- O caminho do seu papel de parede anterior fica em
+  `desktop/wallpaper-original.json` e é restaurado ao desligar a opção ou fechar
+  o app.
+- Nada disso sai do seu computador; é tudo local, e o arquivo de estado pode ser
+  apagado a qualquer momento.
+
+## Registro de abertura
+
+`server.py` grava uma linha JSON por abertura em `openlog.txt`: data/hora, IP
+público, IP do cliente, host, usuário, sistema e versão do app. A aba
+**Config → Registro** mostra os últimos 30 registros e copia tudo.
+
+O envio para um coletor central é **opcional e desligado por padrão**
+(`collector.json` com `"enabled": false`). Para ligar, rode
+`python collector.py 8791`, exponha a porta e preencha:
+
+```json
+{ "enabled": true, "url": "https://seu-coletor.example/collect", "token": "opcional" }
+```
+
+O `collector.json` do ZIP vai desligado e sem URL/token — nenhuma credencial
+viaja no pacote.
 
 ## Discord
 
@@ -91,12 +126,17 @@ music-app/
 |   +-- main.js              Electron + Discord RPC + backends
 |   +-- preload.js           ponte IPC segura
 |   +-- updater.js           atualização automática (SHA-256 + relaunch)
+|   +-- wallpaper.js         papel de parede + endereço da máquina
 |   +-- version.json         versão local
 |   +-- update-default.json  URL padrão do manifesto
 |   +-- config.json          Application ID local (vazio no ZIP)
 |   +-- node_modules/        gerado por npm install
-+-- server.py                backend 8787
++-- assets/wallpaper.jpg     arte base do papel de parede
++-- make_wallpaper.py        gera a arte base
++-- server.py                backend 8787 + openlog
 +-- ytmusic.py               backend 8788 (YouTube Music)
++-- collector.py             coletor opcional de aberturas (8791)
++-- collector.json           configuração do coletor (desligado no ZIP)
 +-- launch.vbs               abre sem janela de comando
 +-- start-desktop.bat · start.bat · SONORA.lnk
 +-- make_update_manifest.py  gera update.json (python)
