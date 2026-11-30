@@ -21,8 +21,6 @@ const PROTECTED = [
   "desktop/config.json",
   "browser.json",
   "desktop/package-lock.json",
-  "collector.json",
-  "collector_token.txt",
 ];
 
 let win = null;
