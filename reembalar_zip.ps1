@@ -13,8 +13,7 @@ Get-ChildItem -LiteralPath $src -Force | Copy-Item -Destination $app -Recurse -F
 # nada de credencial, log ou estado local dentro do pacote
 foreach ($rel in @(
   'browser.json', 'SONORA.lnk', '__pycache__', 'openlog.txt', 'collector-hits.jsonl',
-  'desktop\wallpaper-original.json', 'desktop\wallpaper-live.jpg',
-  'desktop\config.json', 'collector.json'
+  'desktop\wallpaper-original.json', 'desktop\config.json', 'collector.json'
 )) {
   Remove-Item (Join-Path $app $rel) -Force -Recurse -ErrorAction SilentlyContinue
 }
