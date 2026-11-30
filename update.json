@@ -1,12 +1,12 @@
 {
-  "version": "1.3.1",
+  "version": "1.3.2",
   "notes": "Atualização automática SONORA",
   "force": false,
   "files": [
     {
       "path": "index.html",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/index.html?ref=main",
-      "sha256": "4b41219e6ac613cceded7c4501d060dec05802563a42007952250205886ba62b"
+      "sha256": "f210af0d6f0b92acbb8c3387d46303e568a6b7b6d910027573beaa4d97a0df00"
     },
     {
       "path": "css/style.css",
@@ -31,7 +31,7 @@
     {
       "path": "js/app.js",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/js/app.js?ref=main",
-      "sha256": "e6f08a75afe1f98a41b4820896e2481901a8423fec8cd5d80444422d9b6a1e97"
+      "sha256": "00b8095b6f2384f7922745b2480ebaa3a8c15f50112a0c74b713ccce1d1d079b"
     },
     {
       "path": "server.py",
@@ -46,7 +46,7 @@
     {
       "path": "reembalar_zip.ps1",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/reembalar_zip.ps1?ref=main",
-      "sha256": "451f16112d5adf35cf16971ed0b101c6abc29884b5a61898b1b0fcf2ce456745"
+      "sha256": "90ffd29813df32f48fa43b2a436a0911b4e01f8545aaf67dd79577a792881721"
     },
     {
       "path": "REEMBALAR_ZIP.bat",
@@ -71,7 +71,7 @@
     {
       "path": "README.md",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/README.md?ref=main",
-      "sha256": "9a052b96f114c827d65c824d6f9060e1e657dc0bdb865d97b76f8ecafa18523e"
+      "sha256": "3cd56652dadbe273451d9f1ddfdee6686465ff3058d437e1280364a5063716b8"
     },
     {
       "path": "PARA_AMIGOS.txt",
@@ -96,17 +96,17 @@
     {
       "path": "desktop/updater.js",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/desktop/updater.js?ref=main",
-      "sha256": "98c17a82d6093eae3d052e69780c6b08f48d8107783bd742147beabe57caae0e"
+      "sha256": "4b4b92a46f754b056bbc29bb0451a766b9c9f70d69b161bf3ef46b0914985db7"
     },
     {
       "path": "desktop/wallpaper.js",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/desktop/wallpaper.js?ref=main",
-      "sha256": "eeae0a585baf507d09a5a25c15d1d8de35948251b7e337abfe7621cf21dbc588"
+      "sha256": "f938e004c1dc4a8aeb23ab996ac11d20e7390befa83013dc375692e90c0368e3"
     },
     {
       "path": "desktop/version.json",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/desktop/version.json?ref=main",
-      "sha256": "ef9f88b996a6c4318b3a8e4108cfcbce2f772ddcba7c10e9de25c02ab49cb883"
+      "sha256": "93d49ecaa3ec23a7dfe740ba5ff9d79e3b36b3da919d03d402791949de42cc2e"
     },
     {
       "path": "desktop/update-default.json",
@@ -146,12 +146,12 @@
     {
       "path": "make_update_manifest.py",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/make_update_manifest.py?ref=main",
-      "sha256": "883f689b8486df76d9570942f460e9f91e66ee6499c5b92132e02cc06676360b"
+      "sha256": "656ec935195a7e66d104db540ecd1f325bcbe4a7209237664d2c610de54d1e2b"
     },
     {
       "path": "publicar.js",
       "url": "https://api.github.com/repos/krikinhopc-pixel/sonora/contents/publicar.js?ref=main",
-      "sha256": "3017f01bf7e3d43ff00a6cada2805d94df093b313b179c18a5516c408415ac97"
+      "sha256": "f293f646a1fda1771a19b651a3ccaf018257c4ee3e9600bb9c9effa21cd2075c"
     },
     {
       "path": "publicar.ps1",
