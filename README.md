@@ -37,18 +37,11 @@ Dê duplo clique em **`SONORA.lnk`** (ou `start-desktop.bat`).
 - Modo foco e mini player; retomada da posição por faixa e marcador “a seguir”.
 - Tema, densidade e acento configuráveis; arrastar áudio para qualquer ponto da janela.
 - Contador de faixas tocadas hoje na página Início.
-- Registro de abertura: na primeira execução aparece um aviso explicando que o
-  app registra IP e horário; você aceita ou desativa na hora. Em **Config → Geral**
-  o registro pode ser desligado a qualquer momento e **Ver registros** mostra o
-  arquivo local. O `openlog.txt` nunca é servido como arquivo estático pelo app.
-- Coletor central: `collector.py` roda no seu PC, grava os eventos recebidos em
-  `openlog.txt` e mostra um painel em `http://127.0.0.1:8791`, com link para
-  baixar o TXT. Para receber de outros PCs: **`INICIAR_COLETOR.bat`** (sobe o
-  coletor + túnel e preenche `collector.json`) e **`REEMBALAR_ZIP.bat`**.
-  Detalhes em **COLETOR.md**.
-- Papel de parede: o Windows é trocado pela foto em `assets/wallpaper.jpg` na
-  abertura do app; o papel original fica em `desktop/wallpaper-original.json` e
-  volta com **Config → Geral → Restaurar papel de parede** (ou desmarcando a opção).
+- Busca de artistas: a aba **Artistas** mostra o perfil completo (foto, ouvintes,
+  bio) com todas as músicas, álbuns, singles e vídeos, e filtros de ordenação
+  **Mais ouvidos**, **Mais recentes** e **A–Z**.
+- Catálogo sempre fresco: ao abrir, o app limpa o cache local do YouTube Music e
+  recarrega os lançamentos mais recentes na aba **Explorar**.
 - Atalho **SONORA** na pasta: criado automaticamente na primeira execução, sem
   janela de comando, apontando para `launch.vbs` com o ícone do app.
 
