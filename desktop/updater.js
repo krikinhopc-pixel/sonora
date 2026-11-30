@@ -24,7 +24,6 @@ const PROTECTED = [
   "collector.json",
   "openlog.txt",
   "desktop/wallpaper-original.json",
-  "desktop/wallpaper-live.jpg",
 ];
 
 let win = null;
