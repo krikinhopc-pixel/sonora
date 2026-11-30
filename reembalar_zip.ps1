@@ -10,7 +10,7 @@ $app = Join-Path $stage 'music-app'
 New-Item -ItemType Directory -Path $app -Force | Out-Null
 Get-ChildItem -LiteralPath $src -Force | Copy-Item -Destination $app -Recurse -Force
 
-foreach ($rel in @('browser.json', 'SONORA.lnk', 'desktop\wallpaper-original.json', 'desktop\wallpaper.log')) {
+foreach ($rel in @('browser.json', 'SONORA.lnk', '__pycache__', 'desktop\wallpaper-original.json', 'desktop\wallpaper.log')) {
   Remove-Item (Join-Path $app $rel) -Force -ErrorAction SilentlyContinue
 }
 Set-Content -LiteralPath (Join-Path $app 'desktop\config.json') -Value '{}' -NoNewline -Encoding UTF8
